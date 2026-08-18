@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1440">
+<title>OriginAl 管理 · 配置变更自动化评测（嵌入原型）</title>
+<style>
+:root{
+  --pri:#1677FF; --pri-h:#4096FF; --pri-d:#0958D9; --pri-t:#E6F4FF;
+  --ok:#52C41A; --ok-t:#F6FFED; --ok-b:#B7EB8F;
+  --warn:#FAAD14; --warn-t:#FFFBE6; --warn-b:#FFE58F;
+  --bad:#FF4D4F; --bad-t:#FFF2F0; --bad-b:#FFCCC7;
+  --purple:#722ED1; --purple-t:#F9F0FF;
+  --ink:rgba(0,0,0,.88); --ink2:rgba(0,0,0,.65); --ink3:rgba(0,0,0,.45); --ink4:rgba(0,0,0,.25);
+  --bg:#F3F6FA; --card:#FFFFFF; --thead:#FAFAFA; --line:#F0F0F0; --line2:#D9D9D9;
+  --r-s:4px; --r:6px; --r-l:8px; --r-xl:12px;
+  --sider-w:220px; --header-h:56px;
+  --font:"PingFang SC","Helvetica Neue",Roboto,Arial,"Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+  --shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{font-family:var(--font);font-size:14px;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
+
+/* ========== SHELL ========== */
+.shell{display:grid;grid-template-columns:var(--sider-w) 1fr;grid-template-rows:var(--header-h) 1fr;min-height:100vh;grid-template-areas:"logo header" "sider main"}
+.logo{grid-area:logo;display:flex;align-items:center;gap:8px;padding:0 24px;background:#fff;user-select:none}
+.logo .mark{width:26px;height:26px;background:linear-gradient(135deg,#1677FF 30%,#722ED1);transform:rotate(45deg);border-radius:4px;position:relative}
+.logo .mark::after{content:"";position:absolute;inset:6px;background:#fff;border-radius:2px;transform:rotate(0deg)}
+.logo b{font-size:16px;letter-spacing:.5px;font-weight:600}
+.hdr{grid-area:header;background:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 24px;gap:8px}
+.hdr .switch{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;border-radius:16px;background:var(--bg);cursor:pointer;font-size:13px}
+.hdr .switch .a{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#FFCC66,#F58C7A);display:inline-block}
+.hdr .switch .arr{color:var(--ink3);font-size:12px;margin-left:2px}
+.hdr .user{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;font-size:13px}
+.hdr .user .av{width:26px;height:26px;border-radius:50%;background:#333;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+
+.sider{grid-area:sider;background:#fff;padding:4px 0 24px;overflow-y:auto}
+.sider .home{padding:8px 0}
+.sider .grp{padding:14px 24px 6px;color:var(--ink3);font-size:12px;user-select:none}
+.sider a.it{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 24px;color:var(--ink);font-size:15px;position:relative;cursor:pointer;user-select:none}
+.sider a.it:hover{background:#F5F7FA;color:var(--ink)}
+.sider a.it .ic{width:18px;display:inline-flex;justify-content:center;color:var(--ink2);flex-shrink:0}
+.sider a.it .txt{flex:1}
+.sider a.it .b{background:var(--pri);color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;line-height:1.5}
+.sider a.it.active{color:var(--pri);font-weight:500;background:#E6F4FF}
+.sider a.it.active .ic{color:var(--pri)}
+.sider a.it.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--pri);border-radius:0 3px 3px 0}
+.sider .kbd{margin:14px 20px 0;padding:12px;background:linear-gradient(180deg,#FAFBFF,#F1F5FF);border:1px dashed var(--pri);border-radius:8px;color:var(--ink2);font-size:12px;line-height:1.6}
+.sider .kbd b{color:var(--pri)}
+
+.main{grid-area:main;padding:20px 24px 32px;overflow:auto}
+.pageT{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;padding:0 4px}
+.pageT h2{margin:0;font-size:18px;font-weight:600}
+.pageT .toolr{display:flex;align-items:center;gap:8px}
+.pageT .toolr .ic-btn{width:32px;height:32px;border:1px solid var(--line2);border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--ink2);cursor:pointer;background:#fff}
+.crumb{color:var(--pri);cursor:pointer;margin-bottom:12px;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.crumb:hover{color:var(--pri-h)}
+
+/* ========== BUTTONS ========== */
+.btn{height:32px;padding:0 15px;border-radius:var(--r);border:1px solid var(--line2);background:#fff;color:var(--ink);font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .15s ease;line-height:1;user-select:none}
+.btn:hover{border-color:var(--pri-h);color:var(--pri-h)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 2px 0 rgba(5,145,255,.1)}
+.btn.pri:hover{background:var(--pri-h);border-color:var(--pri-h);color:#fff}
+.btn.gh{border:none;background:transparent;color:var(--pri);padding:0 8px;height:24px}
+.btn.gh:hover{color:var(--pri-h);background:var(--pri-t)}
+.btn.sm{height:26px;padding:0 10px;font-size:13px}
+.btn.dsh{border-style:dashed}
+.btn.ok{color:#fff;background:var(--ok);border-color:var(--ok)}
+.btn.ok:hover{background:#73D13D;border-color:#73D13D;color:#fff}
+.btn.bad{color:#fff;background:var(--bad);border-color:var(--bad)}
+.btn.bad:hover{background:#FF7875;border-color:#FF7875;color:#fff}
+.btn[disabled]{color:var(--ink4);background:#F5F5F5;border-color:var(--line);cursor:not-allowed}
+.btn[disabled]:hover{color:var(--ink4);background:#F5F5F5;border-color:var(--line)}
+
+/* ========== TABLE ========== */
+.tblwrap{background:#fff;border-radius:var(--r-l);overflow:hidden}
+table.t{width:100%;border-collapse:collapse;font-size:14px;table-layout:auto}
+table.t th{background:var(--thead);text-align:left;font-weight:600;color:var(--ink);padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:14px}
+table.t td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle;color:var(--ink)}
+table.t tbody tr:last-child td{border-bottom:none}
+table.t tr:hover td{background:#FAFBFC}
+table.t td .rt{color:var(--ink2);font-size:12px;margin-top:2px}
+.mono{font-family:var(--mono);font-size:12.5px;color:var(--ink2);background:#F5F7FA;padding:1px 6px;border-radius:3px}
+.link{color:var(--pri);cursor:pointer}.link:hover{color:var(--pri-h)}
+
+/* ========== TAG / BADGE ========== */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:4px;font-size:12px;line-height:1.5;border:1px solid transparent;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--ok-t);border-color:var(--ok-b)}
+.tag.bad{color:var(--bad);background:var(--bad-t);border-color:var(--bad-b)}
+.tag.warn{color:var(--warn);background:var(--warn-t);border-color:var(--warn-b)}
+.tag.info{color:var(--pri);background:var(--pri-t);border-color:#91CAFF}
+.tag.mute{color:var(--ink2);background:#F5F5F5;border-color:#D9D9D9}
+.tag.purple{color:var(--purple);background:var(--purple-t);border-color:#D3ADF7}
+.tag .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ========== FILTER BAR ========== */
+.filterbar{background:#fff;border-radius:var(--r-l);padding:16px 24px;margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr auto;gap:12px 24px;align-items:center}
+.filterbar .fx{display:flex;align-items:center;gap:8px}
+.filterbar .fx label{color:var(--ink);font-size:14px;flex-shrink:0;min-width:64px;text-align:right}
+.filterbar .fx label::after{content:"："}
+.filterbar input,.filterbar select{height:32px;border:1px solid var(--line2);border-radius:var(--r);padding:0 11px;font-size:14px;font-family:inherit;flex:1;outline:none;background:#fff}
+.filterbar input:focus{border-color:var(--pri);box-shadow:0 0 0 2px rgba(22,119,255,.1)}
+.filterbar .fbtns{display:flex;gap:8px;align-items:center}
+.filterbar .expand{color:var(--pri);font-size:14px;cursor:pointer;padding:0 4px}
+
+/* ========== TABS ========== */
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);padding:0 4px;margin-bottom:18px;background:#fff;border-top-left-radius:8px;border-top-right-radius:8px;padding:0 24px}
+.tabs .tb{padding:14px 0;font-size:15px;color:var(--ink2);cursor:pointer;position:relative;user-select:none}
+.tabs .tb:hover{color:var(--pri)}
+.tabs .tb.act{color:var(--pri);font-weight:500}
+.tabs .tb.act::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--pri);border-radius:2px}
+
+/* ========== CARD ========== */
+.card{background:var(--card);border-radius:var(--r-l);padding:20px 24px;margin-bottom:16px}
+.card.tight{padding:16px 20px}
+.card > h3{margin:0 0 14px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card > h3 .sub{color:var(--ink3);font-size:12px;font-weight:400;margin-left:4px}
+.card > h3 .rt{margin-left:auto;font-size:13px;font-weight:400}
+
+/* ========== EXPERIMENT DETAIL HEADER ========== */
+.expHdr{background:#fff;border-radius:var(--r-l);padding:20px 24px;margin-bottom:16px;display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:start}
+.expHdr .title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.expHdr .title h1{margin:0;font-size:20px;font-weight:600}
+.expHdr .meta{display:flex;flex-wrap:wrap;gap:24px 32px;margin-top:10px;font-size:13px;color:var(--ink2)}
+.expHdr .meta .k{color:var(--ink3);margin-right:6px}
+.expHdr .actions{display:flex;gap:8px;flex-shrink:0}
+
+/* ========== METRIC ROW ========== */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.metric{background:#fff;border-radius:var(--r-l);padding:18px 20px}
+.metric .k{color:var(--ink2);font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.metric .v{font-size:24px;font-weight:600;line-height:1.2}
+.metric .d{margin-top:4px;color:var(--ink3);font-size:12px}
+.metric .d .up{color:var(--ok)}
+.metric .d .dn{color:var(--bad)}
+.metric.hi .v{color:var(--pri)}
+
+/* ========== CHART PLACEHOLDER ========== */
+.chart-ph{height:220px;border:1px dashed var(--line2);border-radius:var(--r-l);display:flex;align-items:center;justify-content:center;color:var(--ink3);background:linear-gradient(180deg,#FAFBFF,#fff);font-size:13px;position:relative;overflow:hidden}
+.chart-ph .bars{position:absolute;left:16px;right:16px;bottom:24px;display:flex;align-items:flex-end;gap:14px;height:150px}
+.chart-ph .bars .b{flex:1;background:linear-gradient(180deg,#69B1FF,#1677FF);border-radius:3px 3px 0 0;opacity:.9;position:relative}
+.chart-ph .bars .b.g{background:linear-gradient(180deg,#95DE64,#52C41A)}
+.chart-ph .bars .b .lbl{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:11px;color:var(--ink3)}
+.chart-ph .bars .b .num{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;color:var(--ink2)}
+.chart-ph .yh{position:absolute;left:8px;top:0;bottom:24px;width:1px;background:linear-gradient(180deg,transparent,var(--line))}
+.chart-ph .yh::before,.chart-ph .yh::after{content:"";position:absolute;left:0;right:-100%;height:1px;background:var(--line);opacity:.6}
+.chart-ph .yh::before{top:33%}.chart-ph .yh::after{top:66%}
+
+/* ========== MODAL / DRAWER (EVAL FLOW) ========== */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:900;display:none;align-items:center;justify-content:center}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:var(--r-l);width:920px;max-width:96vw;height:640px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.modal .mh{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.modal .mh h3{margin:0;font-size:16px;font-weight:600;flex:1}
+.modal .mh .cls{width:28px;height:28px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink3);cursor:pointer}
+.modal .mh .cls:hover{background:#F5F5F5;color:var(--ink)}
+.modal .mb{flex:1;overflow:auto;padding:20px 24px;background:#FAFBFC}
+.modal .mf{padding:12px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;background:#fff}
+.modal .mf .lf{margin-right:auto;color:var(--ink3);font-size:13px;display:flex;align-items:center;gap:6px}
+
+/* rail (step indicator inside modal) */
+.rail{display:flex;align-items:center;gap:0;padding:0}
+.rail .st{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:16px;color:var(--ink3);font-size:13px;position:relative}
+.rail .st .n{width:18px;height:18px;border-radius:50%;background:#F0F0F0;color:var(--ink3);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.rail .st.done{color:var(--ok)}.rail .st.done .n{background:var(--ok);color:#fff}
+.rail .st.act{color:var(--pri);font-weight:500}.rail .st.act .n{background:var(--pri);color:#fff}
+.rail .sep{width:32px;height:1px;background:var(--line);margin:0 4px}
+.rail .sep.done{background:var(--ok)}
+
+/* config panel */
+.gcfg{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;margin-bottom:12px}
+.gcfg .gh{display:flex;align-items:center;gap:8px;padding:11px 16px;background:linear-gradient(180deg,#FAFBFC,#fff);border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
+.gcfg .gh .lk{display:inline-flex;align-items:center;gap:4px;color:var(--warn);font-size:12px;font-weight:400}
+.gcfg .gh .rt{margin-left:auto;font-size:12px;color:var(--pri);cursor:pointer}
+.gcfg .lg{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.gcfg .lc{background:#fff;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.gcfg .lc .k{font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+.gcfg .lc .k .src{background:var(--pri-t);color:var(--pri);padding:0 6px;border-radius:3px;font-size:10px;line-height:1.5}
+.gcfg .lc .v1{font-size:14px;font-weight:600;color:var(--ink)}
+.gcfg .lc .v2{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.diff{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;margin-bottom:12px}
+.diff .dh{display:flex;align-items:center;gap:8px;padding:11px 16px;background:linear-gradient(180deg,#FAFBFC,#fff);border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
+.diff .dh .cnt{color:var(--warn);font-size:12px;font-weight:400}
+.diff .db{padding:0}
+.diff .dl{padding:8px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:80px 1fr;gap:12px;font-size:13px;align-items:baseline}
+.diff .dl:last-child{border-bottom:none}
+.diff .dl .k{color:var(--ink3);font-size:12px}
+.diff .dl .v .old{background:var(--bad-t);color:var(--bad);padding:1px 6px;border-radius:3px;font-family:var(--mono);font-size:12px;text-decoration:line-through;margin-right:6px}
+.diff .dl .v .new{background:var(--ok-t);color:var(--ok);padding:1px 6px;border-radius:3px;font-family:var(--mono);font-size:12px}
+
+.bucket{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;margin-bottom:12px}
+.bucket .bh{display:flex;align-items:center;gap:8px;padding:11px 16px;background:linear-gradient(180deg,#FAFBFC,#fff);border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
+.bucket .bh .req{color:var(--bad);margin-right:2px}
+.bucket .bb{padding:12px 16px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.bucket .opt{border:1.5px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all .15s}
+.bucket .opt:hover{border-color:var(--pri-h);background:#FAFBFF}
+.bucket .opt.on{border-color:var(--pri);background:var(--pri-t)}
+.bucket .opt .nm{font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:6px}
+.bucket .opt .nm .rc{width:14px;height:14px;border:1.5px solid var(--line2);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.bucket .opt.on .nm .rc{border-color:var(--pri)}
+.bucket .opt.on .nm .rc::after{content:"";width:6px;height:6px;background:var(--pri);border-radius:50%}
+.bucket .opt .sub{font-size:12px;color:var(--ink3)}
+.bucket .opt .tags{display:flex;gap:4px;margin-top:2px;flex-wrap:wrap}
+
+.est{background:linear-gradient(180deg,#F6FFED,#fff);border:1px solid var(--ok-b);border-radius:var(--r-l);padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.est .col{display:flex;flex-direction:column;gap:2px}
+.est .col .k{font-size:12px;color:var(--ink3)}
+.est .col .v{font-size:16px;font-weight:600;color:var(--ok)}
+
+.note{background:var(--warn-t);border:1px solid var(--warn-b);border-radius:var(--r-l);padding:11px 14px;margin-bottom:12px;font-size:13px;color:var(--ink);display:flex;gap:8px;align-items:flex-start}
+.note.info{background:var(--pri-t);border-color:#91CAFF}
+.note .icn{color:var(--warn);flex-shrink:0}
+.note.info .icn{color:var(--pri)}
+
+/* running */
+.run-hero{background:linear-gradient(135deg,#E6F4FF,#F0F5FF);border-radius:var(--r-l);padding:24px;margin-bottom:12px;text-align:center}
+.run-hero .big{font-size:32px;font-weight:600;color:var(--pri);letter-spacing:-.5px}
+.run-hero .big span{font-size:20px;color:var(--ink3);font-weight:400}
+.run-hero .lbl{color:var(--ink2);margin-top:6px;font-size:13px}
+.run-hero .pb{margin:16px auto 4px;height:8px;background:#fff;border-radius:4px;overflow:hidden;max-width:560px}
+.run-hero .pb .pf{height:100%;background:linear-gradient(90deg,var(--pri),#95DE64);border-radius:4px;transition:width .3s}
+.run-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.run-stats .s{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px}
+.run-stats .s .k{font-size:12px;color:var(--ink3)}
+.run-stats .s .v{font-size:22px;font-weight:600;margin-top:2px}
+.run-stats .s.ok .v{color:var(--ok)}
+.run-stats .s.bad .v{color:var(--bad)}
+.run-stats .s.warn .v{color:var(--warn)}
+
+.log-lst{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden}
+.log-lst .lh{padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2);background:#FAFBFC;display:flex;align-items:center;gap:8px}
+.log-lst .lh .rt{margin-left:auto;font-size:12px}
+.log-row{padding:10px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:10px 16px;align-items:center;font-size:13px}
+.log-row:last-child{border-bottom:none}
+.log-row .id{font-family:var(--mono);color:var(--ink3);font-size:12px}
+.log-row .ct{color:var(--ink)}
+.log-row .rs{font-size:12px}
+
+/* result */
+.res-hero{background:linear-gradient(135deg,#F6FFED,#fff);border:1px solid var(--ok-b);border-radius:var(--r-l);padding:22px 24px;margin-bottom:12px;display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center}
+.res-hero.bad{background:linear-gradient(135deg,#FFF2F0,#fff);border-color:var(--bad-b)}
+.res-hero .icn{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px}
+.res-hero.bad .icn{background:var(--bad)}
+.res-hero .info h4{margin:0 0 6px;font-size:22px;font-weight:600;color:var(--ok)}
+.res-hero.bad .info h4{color:var(--bad)}
+.res-hero .info p{margin:0;color:var(--ink2);font-size:13px}
+.res-hero .rt{text-align:right}
+.res-hero .rt .big{font-size:32px;font-weight:700;color:var(--ok);line-height:1}
+.res-hero.bad .rt .big{color:var(--bad)}
+.res-hero .rt .lbl{color:var(--ink3);font-size:12px;margin-top:4px}
+.res-grid{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.dim-lst .drow{padding:10px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;font-size:13px}
+.dim-lst .drow:last-child{border-bottom:none}
+.dim-lst .drow .bar{height:6px;background:#F0F0F0;border-radius:3px;overflow:hidden}
+.dim-lst .drow .bar span{display:block;height:100%;background:var(--pri);border-radius:3px}
+.dim-lst .drow.warn .bar span{background:var(--warn)}
+.dim-lst .drow.bad .bar span{background:var(--bad)}
+
+/* misc */
+.hint{font-size:12px;color:var(--ink3);margin-top:4px}
+.spacer{height:8px}
+.row{display:flex;align-items:center;gap:8px}
+.row.g16{gap:16px}
+.row.gs{gap:6px}
+.dropZ{width:0;height:0;overflow:hidden}
+.divider{border-top:1px solid var(--line);margin:12px 0}
+.gh-empty{padding:60px 20px;text-align:center;color:var(--ink3);font-size:13px}
+.gh-empty .em{width:64px;height:64px;background:#F0F0F0;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:26px}
+
+/* ========== TIMELINE (变更历史) ========== */
+.tl{padding:0 8px}
+.tl .tli{display:grid;grid-template-columns:14px 1fr;gap:14px;padding:0 0 20px}
+.tl .tli .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--pri);background:#fff;margin-top:4px;position:relative}
+.tl .tli:not(:last-child) .dot::after{content:"";position:absolute;left:3px;top:14px;bottom:-30px;width:2px;background:var(--line)}
+.tl .tli.ok .dot{border-color:var(--ok);background:var(--ok)}
+.tl .tli.bad .dot{border-color:var(--bad);background:var(--bad)}
+.tl .tli.warn .dot{border-color:var(--warn);background:var(--warn)}
+.tl .tli .bd{background:#fff;border:1px solid var(--line);border-radius:var(--r-l);padding:12px 16px}
+.tl .tli .bd .t1{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl .tli .bd .t2{font-size:12px;color:var(--ink3);margin-top:4px;display:flex;gap:12px}
+.tl .tli .bd .t3{font-size:13px;color:var(--ink2);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+
+/* ========== SEGMENTED SWITCH ========== */
+.seg{display:inline-flex;background:#F5F5F5;padding:2px;border-radius:var(--r);font-size:13px}
+.seg .sg{padding:5px 14px;border-radius:calc(var(--r) - 2px);color:var(--ink2);cursor:pointer;user-select:none}
+.seg .sg.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+/* ========== TOAST ========== */
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;font-size:14px;z-index:2000;opacity:0;transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;top:60px;pointer-events:auto}
+.toast .icn{color:var(--ok);font-size:18px}
+.toast.bad .icn{color:var(--bad)}
+.toast.warn .icn{color:var(--warn)}
+
+/* ========== CONFIRM MODAL (mini) ========== */
+.cmask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:950;display:none;align-items:center;justify-content:center}
+.cmask.show{display:flex}
+.cbox{background:#fff;border-radius:var(--r-l);width:440px;max-width:92vw;box-shadow:var(--shadow);padding:20px 24px}
+.cbox h4{margin:0 0 8px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.cbox p{margin:0 0 16px;color:var(--ink2);font-size:14px;line-height:1.6}
+.cbox .fac{display:flex;justify-content:flex-end;gap:8px}
+.cbox .warn-i{color:var(--warn)}
+.cbox .ok-i{color:var(--ok)}
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="logo">
+    <span class="mark"></span>
+    <b>OriginAl 管理</b>
+  </div>
+  <div class="hdr">
+    <div class="switch"><span class="a"></span><span>AI购物助手</span><span class="arr">⇋</span></div>
+    <div class="user"><span class="av">锦</span><span>锦舟</span></div>
+  </div>
+
+  <aside class="sider">
+    <div class="home">
+      <a class="it" data-r="home"><span class="ic">⌂</span><span class="txt">首页</span></a>
+    </div>
+    <div class="grp">资源管理</div>
+    <a class="it" data-r="agents"><span class="ic">◱</span><span class="txt">Agent 管理</span></a>
+    <a class="it" data-r="models"><span class="ic">✦</span><span class="txt">模型 管理</span></a>
+    <a class="it" data-r="prompts"><span class="ic">◔</span><span class="txt">Prompt 管理</span></a>
+    <a class="it" data-r="skills"><span class="ic">⚡</span><span class="txt">Skill 管理</span></a>
+    <a class="it" data-r="tools"><span class="ic">⚒</span><span class="txt">Tool 管理</span></a>
+
+    <div class="grp">实验管理</div>
+    <a class="it" data-r="summary"><span class="ic">◈</span><span class="txt">实验汇总</span></a>
+    <a class="it" data-r="experiments"><span class="ic">⚗</span><span class="txt">实验中心</span><span class="b" id="expBadge" style="display:none">3</span></a>
+
+    <div class="grp">运维观测</div>
+    <a class="it" data-r="insights"><span class="ic">◔</span><span class="txt">数据洞察</span></a>
+    <a class="it" data-r="trace"><span class="ic">≋</span><span class="txt">Trace 明细</span></a>
+
+    <div class="grp">后台管理</div>
+    <a class="it" data-r="audit"><span class="ic">⧉</span><span class="txt">审计日志</span></a>
+    <a class="it" data-r="tpls"><span class="ic">▦</span><span class="txt">模板管理</span></a>
+    <a class="it" data-r="migrate"><span class="ic">⇋</span><span class="txt">迁移工具</span></a>
+
+    <div class="kbd">
+      <div><b>原型说明</b></div>
+      <div style="margin-top:4px">本页在原有平台基础上叠加「配置变更自动化评测」能力，蓝色徽标处即为新增/扩展的入口。</div>
+    </div>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<!-- Modal: evaluation flow -->
+<div class="mask" id="mmEval">
+  <div class="modal">
+    <div class="mh">
+      <h3 id="mmTitle">配置评测</h3>
+      <div class="rail" id="mmRail">
+        <div class="st act" data-r="0"><span class="n">1</span><span>配置</span></div>
+        <div class="sep"></div>
+        <div class="st" data-r="1"><span class="n">2</span><span>执行中</span></div>
+        <div class="sep"></div>
+        <div class="st" data-r="2"><span class="n">3</span><span>结果</span></div>
+      </div>
+      <button class="cls" onclick="closeEval()">✕</button>
+    </div>
+    <div class="mb" id="mmBody"></div>
+    <div class="mf" id="mmFoot"></div>
+  </div>
+</div>
+
+<!-- Small confirm dialog -->
+<div class="cmask" id="cfMask"><div class="cbox" id="cfBox"></div></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><span class="icn">✓</span><span class="msg"></span></div>
+
+<script>
+/* ============================================================
+   DATA
+============================================================ */
+const DATA = {
+  experiments: [
+    {
+      id:'CFG-2041', cfg:'CFG-2041', name:'主链路模型升级·Qwen3-Max',
+      traffic:20, layer:'主模型分层', layerCode:'layer_model_l1', bkt:'bkt_7f21a3',
+      cfgStatus:'灰度中', kind:'模型',
+      diffMain:'qwen3-plus-0625 → qwen3-max-1204',
+      diffSub:'上下文窗口 128K → 256K', ts:'2026-08-11 14:22', onlineTs:'2026-07-28 10:00',
+      /* legacy */ agent:'AI购物助手', agentKey:'agent:shopping', status:'评测通过', tag:'灰度中', evalStatus:'ok', changeType:'模型变更', owner:'林见微', updated:'2026-08-11 14:22', ver:'v3.2', bucket:'L2/桶 7f21a3', changes:2, pass:87.5
+    },
+    {
+      id:'CFG-2031', cfg:'CFG-2031', name:'系统提示词精简重构 v7',
+      traffic:10, layer:'提示词分层', layerCode:'layer_prompt_l4', bkt:'bkt_55e0c1',
+      cfgStatus:'灰度中', kind:'Prompt',
+      diffMain:'修改 Prompt',
+      diffSub:'作用域 system_prompt.core · +24 -61', ts:'2026-08-10 16:31', onlineTs:'2026-07-20 15:30',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'评测中', tag:'灰度中', evalStatus:'run', changeType:'Prompt变更', owner:'林见微', updated:'2026-08-10 16:31', ver:'v7.0', bucket:'L4/桶 55e0c1', changes:1, pass:null, progress:62
+    },
+    {
+      id:'CFG-2028', cfg:'CFG-2028', name:'下线低频网页抓取工具',
+      traffic:40, layer:'工具集分层', layerCode:'layer_tool_l5', bkt:'bkt_9d4402',
+      cfgStatus:'观察期', kind:'Tool',
+      diffMain:'删除 legacy_web_scraper',
+      diffSub:'调用量占比 0.3%,超时率 12.4%,由 web_fetch 替代', ts:'2026-08-09 21:14', onlineTs:'2026-08-01 09:00',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'待发布', tag:'观察期', evalStatus:'auto', changeType:'Tool变更', owner:'陈观棋', updated:'2026-08-09 21:14', ver:'v1.5', bucket:'L5/桶 9d4402', changes:1, pass:null
+    },
+    {
+      id:'CFG-2019', cfg:'CFG-2019', name:'轻量模型分流实验',
+      traffic:15, layer:'主模型分层', layerCode:'layer_model_l1', bkt:'bkt_c803fa',
+      cfgStatus:'已暂停', kind:'模型',
+      diffMain:'qwen3-plus-0625 → qwen3-flash-0820',
+      diffSub:'单价下降 68%,用于简单意图分流', ts:'2026-08-08 11:37', onlineTs:'2026-07-15 14:00',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'评测未通过', tag:'已暂停', evalStatus:'bad', changeType:'模型变更', owner:'郑昀', updated:'2026-08-08 11:37', ver:'v3.1', bucket:'L1/桶 c803fa', changes:1, pass:62.5
+    },
+    {
+      id:'CFG-2016', cfg:'CFG-2016', name:'新增日程冲突检测工具',
+      traffic:60, layer:'工具集分层', layerCode:'layer_tool_l5', bkt:'bkt_4ab016',
+      cfgStatus:'灰度中', kind:'Tool',
+      diffMain:'新增 calendar_conflict_check',
+      diffSub:'创建日程前自动检测时间冲突并返回候选时段', ts:'2026-08-08 09:26', onlineTs:'2026-08-05 20:15',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'评测通过', tag:'灰度中', evalStatus:'ok', changeType:'Tool变更', owner:'陈观棋', updated:'2026-08-08 09:26', ver:'v1.0', bucket:'L5/桶 4ab016', changes:1, pass:94.2
+    },
+    {
+      id:'CFG-2008', cfg:'CFG-2008', name:'工具调用引导提示词强化',
+      traffic:100, layer:'提示词分层', layerCode:'layer_prompt_l4', bkt:'bkt_0093ea',
+      cfgStatus:'已全量', kind:'Prompt',
+      diffMain:'修改 Prompt',
+      diffSub:'作用域 tool_use_guidance · +38 -9', ts:'2026-08-06 18:02', onlineTs:'2026-07-25 11:20',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'已发布', tag:'已全量', evalStatus:'ok', changeType:'Prompt变更', owner:'苏亦然', updated:'2026-08-06 18:02', ver:'v2.4', bucket:'L4/桶 0093ea', changes:1, pass:91.4
+    },
+    {
+      id:'CFG-2005', cfg:'CFG-2005', name:'售后子代理拆分',
+      traffic:30, layer:'子代理分层', layerCode:'layer_subagent_l3', bkt:'bkt_c81f5a',
+      cfgStatus:'灰度中', kind:'Subagent',
+      diffMain:'拆分 after_sales_agent',
+      diffSub:'从主 agent 独立,专职处理退换/发票/物流', ts:'2026-08-05 11:20', onlineTs:'2026-07-30 16:40',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'评测通过', tag:'灰度中', evalStatus:'ok', changeType:'Subagent变更', owner:'张雨桐', updated:'2026-08-05 11:20', ver:'v1.0', bucket:'L3/桶 c81f5a', changes:1, pass:84.7
+    },
+    {
+      id:'CFG-1998', cfg:'CFG-1998', name:'比价决策 Skill 升级',
+      traffic:50, layer:'技能分层', layerCode:'layer_skill_l2', bkt:'bkt_2e7b90',
+      cfgStatus:'观察期', kind:'Skill',
+      diffMain:'更新 price_compare_v2',
+      diffSub:'引入历史价曲线权重 0.35', ts:'2026-08-04 10:48', onlineTs:'2026-07-22 13:05',
+      agent:'AI购物助手', agentKey:'agent:shopping', status:'评测通过', tag:'观察期', evalStatus:'ok', changeType:'Skill变更', owner:'苏亦然', updated:'2026-08-04 10:48', ver:'v2.0', bucket:'L2/桶 2e7b90', changes:1, pass:88.2
+    },
+  ],
+  audit:[
+    { time:'2026-08-17 14:32', user:'锦舟', op:'发布', opCls:'ok', resType:'Prompt', target:'agent:shopping · prompt:main-router', ver:'v3.2', evalStatus:'ok', evalPass:87.5, note:'意图路由 v3.2 发布至 L2/桶12' },
+    { time:'2026-08-17 12:04', user:'流林', op:'评测', opCls:'info', resType:'模型', target:'agent:shopping · model:recall', ver:'v2.7', evalStatus:'run', evalPass:null, note:'触发 640 例，进行中' },
+    { time:'2026-08-17 10:41', user:'锦舟', op:'发布', opCls:'ok', resType:'Skill', target:'agent:shopping · skill:aftersale', ver:'v1.5', evalStatus:'auto', evalPass:null, note:'免评测通过（版本与上次评测一致）' },
+    { time:'2026-08-16 18:20', user:'流林', op:'评测', opCls:'info', resType:'Prompt', target:'agent:shopping · prompt:price-recall', ver:'v3.1', evalStatus:'bad', evalPass:62.5, note:'未通过：意图召回准确率 62.5%（阈值 80%）' },
+    { time:'2026-08-16 14:02', user:'张伟', op:'发布', opCls:'ok', resType:'Prompt', target:'agent:cs · prompt:script', ver:'v4.0', evalStatus:'ok', evalPass:94.2, note:'客服话术优化上线' },
+    { time:'2026-08-15 10:31', user:'锦舟', op:'创建', opCls:'mute', resType:'实验', target:'exp-1019', ver:'-', evalStatus:'none', evalPass:null, note:'新建实验：意图澄清超时策略' },
+    { time:'2026-08-14 21:11', user:'system', op:'回滚', opCls:'warn', resType:'Prompt', target:'agent:shopping · prompt:price-recall', ver:'v3.0→v2.9', evalStatus:'ok', evalPass:81.3, note:'评测未达标，自动回滚至上一稳定版本' },
+  ],
+  ins:{
+    agentAgg:[
+      { rank:1, tgt:'agent:shopping · Prompt', chs:24, ok:21, evalRate:87.5, autoRate:12.5, cover:100 },
+      { rank:2, tgt:'agent:shopping · 模型', chs:12, ok:10, evalRate:83.3, autoRate:16.7, cover:100 },
+      { rank:3, tgt:'agent:shopping · Skill', chs:9, ok:8, evalRate:66.7, autoRate:33.3, cover:100 },
+      { rank:4, tgt:'agent:cs · Prompt', chs:7, ok:7, evalRate:100, autoRate:14.3, cover:100 },
+      { rank:5, tgt:'agent:cs · 模型', chs:3, ok:2, evalRate:66.7, autoRate:33.3, cover:66.7 },
+    ]
+  },
+  bucket:[
+    { id:'b12', code:'L2/桶12', name:'实验组 A · 主力', qps:'1.2K/s', layer:'L2', hint:'推荐（推给主力流量）', mark:'推荐' },
+    { id:'b15', code:'L2/桶15', name:'实验组 B · 备选', qps:'840/s', layer:'L2', hint:'', mark:'' },
+    { id:'b09', code:'L2/桶09', name:'冷启动实验组', qps:'120/s', layer:'L2', hint:'', mark:'' },
+    { id:'b03', code:'L1/桶03', name:'客服兜底桶', qps:'50/s', layer:'L1', hint:'与本次变更所在层不同', mark:'不可用' },
+  ],
+  diff:[
+    { k:'system.prompt', old:'你是购物助手...', new:'你是懂省钱的购物顾问...' },
+    { k:'意图-比价.阈值', old:'0.72', new:'0.68' },
+    { k:'few_shot.[2].q', old:'哪个便宜', new:'哪家最便宜' },
+  ],
+  fail:[
+    { id:'#4102', q:'两瓶啤酒和一包薯片，哪种搭配划算？', got:'意图=推荐', want:'意图=比价', why:'省钱触发词漏识别' },
+    { id:'#4118', q:'我想让妈妈也买一份', got:'意图=闲聊', want:'意图=分享/下单', why:'代购意图未覆盖' },
+    { id:'#4231', q:'昨天买的那双鞋能退吗', got:'意图=商品咨询', want:'意图=售后', why:'售后判定阈值偏高' },
+  ]
+};
+
+/* ============================================================
+   ROUTER
+============================================================ */
+const routes = {
+  home: viewHome,
+  agents: viewAgents,
+  models: viewList('模型 管理','名称','Resource Key','标签','负责人','更新时间'),
+  prompts: viewList('Prompt 管理','名称','Resource Key','标签','负责人','更新时间'),
+  skills: viewList('Skill 管理','名称','Resource Key','标签','负责人','更新时间'),
+  tools: viewList('Tool 管理','名称','Resource Key','标签','负责人','更新时间'),
+  summary: viewSummary,
+  experiments: viewExperiments,
+  eval: viewEvalDeeplink,
+  detail: viewExperimentDetail,
+  audit: viewAudit,
+  insights: viewInsights,
+  trace: viewList('Trace 明细','TraceID','Agent','状态','入口','时间'),
+  tpls: viewList('模板管理','名称','类型','负责人','','更新时间'),
+  migrate: viewList('迁移工具','任务ID','类型','状态','负责人','时间'),
+};
+
+function nav(){
+  const h = (location.hash||'#/experiments').replace(/^#\//,'');
+  const parts = h.split('/');
+  const key = parts[0] || 'experiments';
+  document.querySelectorAll('.sider a.it').forEach(a=>{
+    a.classList.toggle('active', a.dataset.r===key || (key==='detail' && a.dataset.r==='experiments'));
+  });
+  const fn = routes[key] || routes.experiments;
+  fn(parts.slice(1));
+}
+window.addEventListener('hashchange', nav);
+document.querySelectorAll('.sider a.it').forEach(a=>{
+  a.addEventListener('click', e=>{ location.hash = '#/'+a.dataset.r; });
+});
+
+/* ============================================================
+   VIEWS
+============================================================ */
+
+function viewHome(){
+  document.getElementById('main').innerHTML = `
+    <div class="pageT"><h2>首页</h2></div>
+    <div class="metrics">
+      <div class="metric"><div class="k">在线 Agent</div><div class="v">2</div><div class="d">较昨日 <span class="up">+0</span></div></div>
+      <div class="metric"><div class="k">近7日变更</div><div class="v">37</div><div class="d">评测覆盖 <span class="up">100%</span></div></div>
+      <div class="metric hi"><div class="k">评测通过率</div><div class="v">87.5%</div><div class="d">较上周 <span class="up">↑ 4.2pp</span></div></div>
+      <div class="metric"><div class="k">免评测通过</div><div class="v">12</div><div class="d">节省评测耗时 <span class="up">~148 分钟</span></div></div>
+    </div>
+    <div class="card">
+      <h3>最近变更 <span class="sub">最近 24 小时</span> <a class="rt link" href="#/audit">查看全部 →</a></h3>
+      ${renderAuditTable(DATA.audit.slice(0,4), true)}
+    </div>
+  `;
+}
+
+function viewAgents(){
+  document.getElementById('main').innerHTML = `
+    <div class="filterbar">
+      <div class="fx"><label>名称</label><input placeholder="请输入"></div>
+      <div class="fx"><label>Resource Key</label><input placeholder="请输入"></div>
+      <div class="fbtns"><button class="btn">重 置</button><button class="btn pri">查 询</button><span class="expand">展开 ∨</span></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:16px;font-weight:600">Agent 管理</div>
+        <div class="row gs"><button class="btn pri">+ 新建 Agent</button><span class="pageT toolr"><span class="ic-btn">↻</span><span class="ic-btn">▤</span><span class="ic-btn">⚙</span></span></div>
+      </div>
+      <div class="tblwrap" style="border:1px solid var(--line)">
+        <table class="t">
+          <thead><tr><th>名称</th><th>Resource Key</th><th>标签</th><th>负责人</th><th>近30日变更</th><th>评测覆盖</th><th>更新时间</th><th style="width:120px">操作</th></tr></thead>
+          <tbody>
+            <tr><td><a class="link">AI购物助手</a></td><td><span class="mono">agent:shopping</span></td><td><span class="tag info">主力</span></td><td>锦舟</td><td>32</td><td><span class="tag ok"><span class="dot"></span>100%</span></td><td>2小时前</td><td><span class="link">变更历史</span> · <span class="link">评测记录</span></td></tr>
+            <tr><td><a class="link">客服Agent</a></td><td><span class="mono">agent:cs</span></td><td><span class="tag mute">通用</span></td><td>张伟</td><td>5</td><td><span class="tag ok"><span class="dot"></span>100%</span></td><td>昨天</td><td><span class="link">变更历史</span> · <span class="link">评测记录</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function viewList(title, ...cols){
+  return function(){
+    document.getElementById('main').innerHTML = `
+      <div class="filterbar">
+        <div class="fx"><label>名称</label><input placeholder="请输入"></div>
+        <div class="fx"><label>Resource Key</label><input placeholder="请输入"></div>
+        <div class="fbtns"><button class="btn">重 置</button><button class="btn pri">查 询</button><span class="expand">展开 ∨</span></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <div style="font-size:16px;font-weight:600">${title}</div>
+          <div class="row gs"><button class="btn pri">+ 新建</button></div>
+        </div>
+        <div class="tblwrap" style="border:1px solid var(--line)">
+          <table class="t"><thead><tr>${cols.filter(Boolean).map(c=>`<th>${c}</th>`).join('')}<th style="width:120px">操作</th></tr></thead>
+          <tbody><tr><td colspan="${cols.filter(Boolean).length+1}" class="gh-empty"><div class="em">▤</div>暂无数据</td></tr></tbody></table>
+        </div>
+      </div>
+    `;
+  };
+}
+
+/* ---------- 评测流程 深链接 ---------- */
+function viewEvalDeeplink(parts){
+  const id = (parts && parts[0]) || (DATA.experiments[0] && DATA.experiments[0].id);
+  location.hash = '#/detail/' + id + '/flow';
+}
+
+/* ---------- 实验汇总 ---------- */
+function viewSummary(){
+  const list = DATA.experiments;
+  const KIND_LIST = ['模型','Prompt','Skill','Tool','Subagent'];
+  const KIND_COLOR = { '模型':'var(--pri)', 'Prompt':'var(--bad)', 'Skill':'var(--warn)', 'Tool':'var(--ink2)', 'Subagent':'var(--purple)' };
+
+  // Aggregate by kind
+  const byKind = {};
+  KIND_LIST.forEach(k => byKind[k] = { exps:[] });
+  list.forEach(e=>{
+    const g = byKind[e.kind]; if(!g) return;
+    g.exps.push(e);
+  });
+
+  // Aggregate by layer (count only — no cumulative traffic)
+  const byLayer = {};
+  list.forEach(e=>{
+    if(!byLayer[e.layer]) byLayer[e.layer] = { count:0, code:e.layerCode };
+    byLayer[e.layer].count++;
+  });
+
+  // Kind cards — full experiment list, sorted by 最近变更时间 desc
+  const kindCards = KIND_LIST.map(k=>{
+    const g = byKind[k];
+    if(!g.exps.length){
+      return `<div class="card sum-cat" style="opacity:.55">
+        <div class="sc-hd"><span class="dot" style="background:${KIND_COLOR[k]}"></span><b>${k}</b><span class="ct" style="color:var(--ink3);font-size:12px;margin-left:auto">暂无实验</span></div>
+      </div>`;
+    }
+    const listSorted = g.exps.slice().sort((a,b)=>b.ts.localeCompare(a.ts));
+    const rowsHTML = listSorted.map(e=>`
+      <div class="ex-row">
+        <a class="link ex-nm" onclick="location.hash='#/detail/${e.id}'">${e.name}</a>
+        <span class="ex-owner">${e.owner}</span>
+        <span class="ex-ts mono">${e.ts.split(' ')[0]}</span>
+      </div>`).join('');
+    return `<div class="card sum-cat">
+      <div class="sc-hd">
+        <span class="dot" style="background:${KIND_COLOR[k]}"></span>
+        <b>${k}</b>
+        <span class="ct" style="color:${KIND_COLOR[k]}">${g.exps.length} <span class="u">个实验</span></span>
+      </div>
+      <div class="lb2">实验清单</div>
+      ${rowsHTML}
+    </div>`;
+  }).join('');
+
+  // Layer distribution — by 实验数 instead of cumulative traffic
+  const maxLayerCount = Math.max(...Object.values(byLayer).map(v=>v.count));
+  const layerBars = Object.entries(byLayer).sort((a,b)=>b[1].count-a[1].count).map(([name,v])=>`
+    <div class="bar-row">
+      <div class="bl">${name}<div class="bcode"><span class="mono">${v.code}</span></div></div>
+      <div class="bt"><div class="bf" style="width:${(v.count/maxLayerCount*100).toFixed(1)}%"></div></div>
+      <div class="br"><b>${v.count}</b><span class="bc">个实验</span></div>
+    </div>`).join('');
+
+  // Timeline (recent changes) — no cumulative traffic emphasis
+  const timeline = list.slice().sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,6).map(e=>{
+    return `<div class="tli">
+      <div class="dot" style="border-color:${KIND_COLOR[e.kind]};background:${KIND_COLOR[e.kind]}"></div>
+      <div class="bd">
+        <div class="t1">
+          <a class="link" onclick="location.hash='#/detail/${e.id}'">${e.name}</a>
+          <span class="tag mute" style="font-size:11px;padding:1px 6px">${e.kind}</span>
+          <span class="rt" style="margin-left:auto;font-size:12px;color:var(--ink3)"><span class="mono">${e.ts}</span></span>
+        </div>
+        <div class="t2"><span>${e.layer} · <span class="mono">${e.bkt}</span></span><span>负责人 · ${e.owner}</span></div>
+        <div class="t3">${e.diffMain} · <span style="color:var(--ink3)">${e.diffSub}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('main').innerHTML = `
+    <style>
+      .sum-cat{padding:16px 18px;display:flex;flex-direction:column}
+      .sum-cat .sc-hd{display:flex;align-items:center;gap:8px;font-size:15px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+      .sum-cat .sc-hd .ct{margin-left:auto;font-size:18px;font-weight:600;line-height:1}
+      .sum-cat .sc-hd .ct .u{font-size:12px;color:var(--ink3);font-weight:400;margin-left:2px}
+      .sum-cat .lb2{font-size:12px;color:var(--ink3);margin:12px 0 6px}
+      .sum-cat .ex-row{display:grid;grid-template-columns:1fr auto 84px;gap:10px;align-items:center;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
+      .sum-cat .ex-row:first-of-type{border-top:none}
+      .sum-cat .ex-row .ex-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+      .sum-cat .ex-row .ex-owner{color:var(--ink3);font-size:12px}
+      .sum-cat .ex-row .ex-ts{color:var(--ink3);font-size:11.5px;text-align:right;background:transparent;padding:0}
+      .bar-row{display:grid;grid-template-columns:180px 1fr 130px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+      .bar-row:last-child{border-bottom:none}
+      .bar-row .bl{font-size:13px}
+      .bar-row .bl .bcode{font-size:11px;margin-top:2px}
+      .bar-row .bt{height:8px;background:#F0F0F0;border-radius:4px;overflow:hidden}
+      .bar-row .bt .bf{height:100%;background:linear-gradient(90deg,var(--pri),#69B1FF);border-radius:4px}
+      .bar-row .br{text-align:right;font-size:13px}
+      .bar-row .br b{color:var(--ink);font-size:14px}
+      .bar-row .br .bc{color:var(--ink3);font-size:11px;margin-left:6px}
+    </style>
+
+    <div class="pageT"><h2>实验汇总 <span style="color:var(--ink3);font-weight:400;font-size:13px;margin-left:8px">按变更类型 · 分层聚合</span></h2></div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px">
+      ${kindCards}
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h3>分层实验分布 <span class="sub">按 layer 统计实验数</span></h3>
+      ${layerBars}
+    </div>
+
+    <div class="card">
+      <h3>最近变更 <span class="sub">按变更时间倒序 · Top 6</span> <a class="rt link" onclick="location.hash='#/experiments'">查看全部 →</a></h3>
+      <div class="tl">
+        ${timeline}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- 实验中心 ---------- */
+const KIND_TAG = { '模型':'info', 'Prompt':'bad', 'Tool':'mute', 'Subagent':'purple', 'Skill':'warn' };
+function fmtTs(s){
+  // "2026-08-11 14:22" -> ['2026-08-11','14:22']
+  const [d='',t=''] = (s||'').split(' ');
+  return `<div class="mono" style="line-height:1.5">${d}</div><div class="mono" style="line-height:1.5;color:var(--ink3);background:transparent;padding:0">${t}</div>`;
+}
+function viewExperiments(){
+  const rows = DATA.experiments.map(e=>{
+    const kindCls = KIND_TAG[e.kind] || 'mute';
+    return `<tr data-kind="${e.kind}" data-layer="${e.layer}" data-bkt="${e.bkt}">
+      <td>
+        <a class="link" style="font-size:14px;font-weight:600" onclick="location.hash='#/detail/${e.id}'">${e.name}</a>
+        <div class="rt"><span class="mono">${e.id}</span></div>
+      </td>
+      <td>
+        <span class="tag ${kindCls}"><span class="dot"></span>${e.kind}</span>
+        <div style="margin-top:5px">${e.diffMain}</div>
+        <div class="rt" style="margin-top:2px">${e.diffSub}</div>
+      </td>
+      <td>${e.layer}<div class="rt"><span class="mono">${e.layerCode}</span></div></td>
+      <td class="nw"><span class="mono">${e.bkt}</span></td>
+      <td><b style="font-size:15px">${e.traffic}%</b></td>
+      <td class="nw">${e.owner}</td>
+      <td class="nw">${fmtTs(e.ts)}</td>
+      <td class="nw">${fmtTs(e.onlineTs)}</td>
+      <td class="nw">
+        <div><span class="link" onclick="location.hash='#/detail/${e.id}/history'">查看配置</span></div>
+        <div style="margin-top:2px"><span class="link" onclick="location.hash='#/detail/${e.id}/overview'">实验数据</span></div>
+        <div style="margin-top:2px"><span class="link" onclick="location.hash='#/detail/${e.id}/eval'">评测结论</span></div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('main').innerHTML = `
+    <style>
+      .t.t-exp{font-size:13px}
+      .t.t-exp th{padding:10px 8px;font-size:13px}
+      .t.t-exp td{padding:12px 8px;font-size:13px;line-height:1.55;vertical-align:top}
+      .t.t-exp td.nw{white-space:nowrap}
+      .t.t-exp td .rt{font-size:12px;margin-top:2px}
+      .t.t-exp .link{font-size:13px}
+      .t.t-exp .mono{font-size:12px;padding:1px 5px}
+      .bktflt{height:32px;border:1px solid var(--line2);border-radius:var(--r);padding:0 11px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);min-width:150px}
+      .bktflt::placeholder{color:var(--ink4)}
+    </style>
+    <div class="filterbar" style="grid-template-columns:1fr;gap:12px">
+      <div class="fx" style="flex-wrap:wrap;gap:16px 24px">
+        <div class="row gs" style="gap:8px;flex-wrap:wrap">
+          <span style="color:var(--ink3);font-size:13px">实验内容</span>
+          <div class="seg" id="kindSeg">
+            <div class="sg on" data-k="all">全部</div>
+            <div class="sg" data-k="模型">模型</div>
+            <div class="sg" data-k="Subagent">Subagent</div>
+            <div class="sg" data-k="Skill">Skill</div>
+            <div class="sg" data-k="Tool">Tool</div>
+            <div class="sg" data-k="Prompt">Prompt</div>
+          </div>
+        </div>
+        <div class="row gs" style="gap:8px">
+          <span style="color:var(--ink3);font-size:13px">分层</span>
+          <select id="layerSel" style="height:32px;border:1px solid var(--line2);border-radius:var(--r);padding:0 11px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);min-width:120px">
+            <option value="all">全部</option>
+            <option value="主模型分层">主模型分层</option>
+            <option value="提示词分层">提示词分层</option>
+            <option value="工具集分层">工具集分层</option>
+            <option value="子代理分层">子代理分层</option>
+            <option value="技能分层">技能分层</option>
+          </select>
+        </div>
+        <div class="row gs" style="gap:8px">
+          <span style="color:var(--ink3);font-size:13px">桶 ID</span>
+          <input id="bktInput" class="bktflt" placeholder="输入实验桶 ID，如 55e0c1" />
+          <button class="btn pri" id="bktBtn">筛选</button>
+          <button class="btn" id="bktReset">重置</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:16px;font-weight:600">实验管理 <span style="color:var(--ink3);font-weight:400;font-size:13px;margin-left:8px">配置变更 · 分桶实验</span></div>
+        <div class="row gs">
+          <button class="btn">导出</button>
+          <button class="btn pri">+ 新建实验</button>
+        </div>
+      </div>
+      <div class="tblwrap" style="border:1px solid var(--line);overflow-x:auto">
+        <table class="t t-exp">
+          <colgroup>
+            <col style="min-width:180px">
+            <col style="min-width:220px">
+            <col style="width:130px">
+            <col style="width:98px">
+            <col style="width:62px">
+            <col style="width:64px">
+            <col style="width:94px">
+            <col style="width:94px">
+            <col style="width:88px">
+          </colgroup>
+          <thead><tr>
+            <th>实验</th>
+            <th>实验内容</th>
+            <th>实验分层</th>
+            <th>桶 ID</th>
+            <th>流量</th>
+            <th>负责人</th>
+            <th>最近变更时间</th>
+            <th>实验上线时间</th>
+            <th>操作</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  // Combined filter: kind chip + layer select + bucket-id text
+  function applyExpFilter(){
+    const k = document.querySelector('#kindSeg .sg.on').dataset.k;
+    const l = document.getElementById('layerSel').value;
+    const b = (document.getElementById('bktInput').value || '').trim().toLowerCase();
+    document.querySelectorAll('.tblwrap tbody tr').forEach(tr=>{
+      const okK = (k==='all' || tr.dataset.kind===k);
+      const okL = (l==='all' || tr.dataset.layer===l);
+      const okB = (b==='' || (tr.dataset.bkt||'').toLowerCase().includes(b));
+      tr.style.display = (okK && okL && okB) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('#kindSeg .sg').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('#kindSeg .sg').forEach(x=>x.classList.remove('on'));
+      el.classList.add('on');
+      applyExpFilter();
+    });
+  });
+  document.getElementById('layerSel').addEventListener('change', applyExpFilter);
+  document.getElementById('bktBtn').addEventListener('click', applyExpFilter);
+  document.getElementById('bktInput').addEventListener('keydown', ev=>{ if(ev.key==='Enter') applyExpFilter(); });
+  document.getElementById('bktReset').addEventListener('click', ()=>{
+    document.getElementById('bktInput').value='';
+    applyExpFilter();
+  });
+}
+
+/* ---------- 实验详情 ---------- */
+let currentDetail={};
+function viewExperimentDetail(parts){
+  const id = parts[0] || 'exp-1024';
+  const exp = DATA.experiments.find(e=>e.id===id) || DATA.experiments[0];
+  currentDetail = exp;
+  const activeTab = (parts[1]) || 'flow';
+  const evalBadge = exp.evalStatus==='ok'?`<span class="tag ok"><span class="dot"></span>评测通过 · ${exp.pass}%</span>`:
+    exp.evalStatus==='bad'?`<span class="tag bad"><span class="dot"></span>评测未通过 · ${exp.pass}%</span>`:
+    exp.evalStatus==='run'?`<span class="tag info"><span class="dot"></span>评测中</span>`:
+    exp.evalStatus==='auto'?`<span class="tag purple"><span class="dot"></span>免评测通过</span>`:
+    `<span class="tag mute">未评测</span>`;
+  document.getElementById('main').innerHTML = `
+    <div class="crumb" onclick="location.hash='#/experiments'">← 返回实验列表</div>
+    <div class="expHdr">
+      <div>
+        <div class="title">
+          <h1>${exp.name}</h1>
+          <span class="tag info">${exp.ver}</span>
+          ${evalBadge}
+          <span class="tag mute">${exp.changeType}</span>
+        </div>
+        <div class="meta">
+          <div><span class="k">实验 ID</span><span class="mono">${exp.id}</span></div>
+          <div><span class="k">Agent</span>${exp.agent}（<span class="mono">${exp.agentKey}</span>）</div>
+          <div><span class="k">分桶</span>${exp.bucket}</div>
+          <div><span class="k">负责人</span>${exp.owner}</div>
+          <div><span class="k">更新时间</span>${exp.updated}</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn">编辑</button>
+        <button class="btn" onclick="location.hash='#/detail/${exp.id}/flow'">配置评测</button>
+        ${exp.evalStatus==='ok' || exp.evalStatus==='auto'
+          ? `<button class="btn pri" onclick="tryPublish('${exp.id}')">发布</button>`
+          : `<button class="btn pri" onclick="tryPublish('${exp.id}')">发布</button>`}
+      </div>
+    </div>
+    <div class="tabs" style="margin-top:0;margin-bottom:0">
+      <div class="tb ${activeTab==='flow'?'act':''}" onclick="location.hash='#/detail/${id}/flow'">发布流程</div>
+      <div class="tb ${activeTab==='overview'?'act':''}" onclick="location.hash='#/detail/${id}/overview'">概览</div>
+      <div class="tb ${activeTab==='eval'?'act':''}" onclick="location.hash='#/detail/${id}/eval'">评测结果</div>
+      <div class="tb ${activeTab==='history'?'act':''}" onclick="location.hash='#/detail/${id}/history'">配置变更</div>
+      <div class="tb ${activeTab==='bucket'?'act':''}" onclick="location.hash='#/detail/${id}/bucket'">流量分桶</div>
+    </div>
+    <div id="detBody" style="background:#fff;border-radius:0 0 8px 8px;padding:20px 24px;margin-top:0;min-height:400px"></div>
+  `;
+  const body = document.getElementById('detBody');
+  if(activeTab==='flow') body.innerHTML = renderFlowTab(exp);
+  else if(activeTab==='overview') body.innerHTML = renderOverview(exp);
+  else if(activeTab==='eval') body.innerHTML = renderEvalTab(exp);
+  else if(activeTab==='history') body.innerHTML = renderHistoryTab(exp);
+  else if(activeTab==='bucket') body.innerHTML = renderBucketTab(exp);
+}
+
+function renderFlowTab(e){
+  // Top-level pipeline stages
+  const stages = [
+    { key:'create', name:'创建实验',  desc:'2026-08-15 · 基于 v2.9 fork', st:'done' },
+    { key:'smoke',  name:'冒烟测试',  desc:'32 例 · 全部通过', st:'done' },
+    { key:'eval',   name:'触发评测',  desc:'3 项评测配置 · 1 项进行中', st:'active' },
+    { key:'online', name:'上线发布',  desc:'待评测全部通过后可执行', st:'pending' },
+  ];
+  const stColor = { done:'var(--ok)', active:'var(--pri)', pending:'#D9D9D9' };
+  const stLabel = { done:'已完成', active:'进行中', pending:'待处理' };
+
+  const pipeHTML = stages.map((s,i)=>{
+    const isLast = i===stages.length-1;
+    return `<div class="pipe-stage ${s.st}" data-key="${s.key}">
+      <div class="ps-node">
+        <span class="ps-idx">${i+1}</span>
+      </div>
+      <div class="ps-txt">
+        <div class="ps-name">${s.name}</div>
+        <div class="ps-desc">${s.desc}</div>
+        <div class="ps-st"><span class="ps-dot" style="background:${stColor[s.st]}"></span>${stLabel[s.st]}</div>
+      </div>
+      ${isLast?'':`<div class="ps-bar ${s.st==='done'?'done':''}"></div>`}
+    </div>`;
+  }).join('');
+
+  // Evaluation items (three phases each)
+  const evalItems = [
+    { name:'客服意图路由标准 v3', ds:'客服流量采样集 v7 · 640 例', bkt:'L2/桶12', phase:2, progress:62, pass:null,
+      cfg:{ st:'done', at:'2026-08-17 09:12', by:e.owner },
+      run:{ st:'active', at:'2026-08-17 10:31', by:e.owner, note:'已完成 397 / 640' },
+      res:{ st:'pending' } },
+    { name:'客服话术评测标准 v2', ds:'客服话术样本集 v3 · 480 例', bkt:'L2/桶12', phase:1, progress:0, pass:null,
+      cfg:{ st:'done', at:'2026-08-17 09:18', by:e.owner },
+      run:{ st:'pending' }, res:{ st:'pending' } },
+    { name:'意图召回准确率 v1',   ds:'待选取评测集',                bkt:'L2/桶12', phase:0, progress:0, pass:null,
+      cfg:{ st:'pending' }, run:{ st:'pending' }, res:{ st:'pending' } },
+    { name:'意图路由回归集',       ds:'意图回归 v5 · 300 例',        bkt:'L2/桶12', phase:3, progress:100, pass:91.7,
+      cfg:{ st:'done', at:'2026-08-16 15:20', by:e.owner },
+      run:{ st:'done', at:'2026-08-16 16:05', by:e.owner, note:'640 例 · 用时 42 分钟' },
+      res:{ st:'done', at:'2026-08-16 16:47', by:e.owner, pass:91.7, ok:275, total:300 } },
+  ];
+
+  const stDot = (s)=> s==='done'?'<span class="ms-dot done">✓</span>' : s==='active'?'<span class="ms-dot active"></span>' : '<span class="ms-dot"></span>';
+  const evalCards = evalItems.map((it,idx)=>{
+    const overall = it.phase===3 ? (it.pass>=80?'ok':'bad') : it.phase>0 ? 'active' : 'pending';
+    const overallTag = overall==='ok'?`<span class="tag ok"><span class="dot"></span>通过 · ${it.pass}%</span>`
+      : overall==='bad'?`<span class="tag bad"><span class="dot"></span>未通过 · ${it.pass}%</span>`
+      : overall==='active'?`<span class="tag info"><span class="dot"></span>${it.phase===2?'评测执行中':'待开始评测'}</span>`
+      : `<span class="tag mute">待配置</span>`;
+    const actBtn = it.phase===0 ? `<button class="btn pri" onclick="alert('打开评测配置抽屉')">配置评测</button>`
+      : it.phase===1 ? `<button class="btn pri" onclick="alert('开始评测')">开始评测</button><button class="btn">编辑配置</button>`
+      : it.phase===2 ? `<button class="btn">查看进度</button><button class="btn">终止</button>`
+      : `<button class="btn pri" onclick="openEvalResult()">查看结果</button><button class="btn">对比</button>`;
+    // Sub-flow bar (3 phases)
+    const subPhases = [
+      { key:'cfg', name:'评测配置', data:it.cfg },
+      { key:'run', name:'开始评测', data:it.run },
+      { key:'res', name:'评测结果', data:it.res },
+    ];
+    const subHTML = subPhases.map((sp,i)=>{
+      const s = sp.data.st;
+      const stBar = i<subPhases.length-1 ? `<div class="ms-bar ${s==='done'?'done':''}"></div>` : '';
+      let sub = '';
+      if(sp.key==='cfg' && s==='done') sub = `<div class="ms-sub">${sp.data.at} · ${sp.data.by}</div>`;
+      if(sp.key==='run'){
+        if(s==='done') sub = `<div class="ms-sub">${sp.data.at} · ${sp.data.note||''}</div>`;
+        else if(s==='active') sub = `<div class="ms-sub">${sp.data.note||''}<div class="ms-prog"><div class="ms-progf" style="width:${it.progress}%"></div></div></div>`;
+      }
+      if(sp.key==='res'){
+        if(s==='done') sub = `<div class="ms-sub">通过率 <b style="color:${sp.data.pass>=80?'var(--ok)':'var(--bad)'}">${sp.data.pass}%</b> · ${sp.data.ok}/${sp.data.total}</div>`;
+      }
+      return `<div class="ms-step ${s}">
+        ${stDot(s)}
+        <div class="ms-lbl">${sp.name}</div>
+        ${sub}
+        ${stBar}
+      </div>`;
+    }).join('');
+    return `<div class="eval-item ${overall}">
+      <div class="ei-hd">
+        <div>
+          <div class="ei-nm">${idx+1}. ${it.name}</div>
+          <div class="ei-meta">${it.ds} · 目标桶 <span class="mono">${it.bkt}</span></div>
+        </div>
+        <div class="ei-rt">${overallTag}</div>
+      </div>
+      <div class="ms-flow">${subHTML}</div>
+      <div class="ei-act">${actBtn}</div>
+    </div>`;
+  }).join('');
+
+  return `
+    <style>
+      .pipe{display:grid;grid-template-columns:repeat(${stages.length},1fr);gap:0;padding:8px 0 20px;margin-bottom:20px;border-bottom:1px dashed var(--line)}
+      .pipe-stage{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding-right:8px}
+      .pipe-stage .ps-node{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F5F5F5;color:var(--ink3);font-weight:600;font-size:14px;border:2px solid #F0F0F0;z-index:1}
+      .pipe-stage.done .ps-node{background:var(--ok);color:#fff;border-color:var(--ok)}
+      .pipe-stage.active .ps-node{background:var(--pri);color:#fff;border-color:var(--pri);box-shadow:0 0 0 4px #E6F4FF}
+      .pipe-stage .ps-bar{position:absolute;top:17px;left:36px;right:0;height:2px;background:#F0F0F0;z-index:0}
+      .pipe-stage .ps-bar.done{background:var(--ok)}
+      .pipe-stage .ps-txt{margin-top:12px}
+      .pipe-stage .ps-name{font-size:14px;font-weight:600;color:var(--ink)}
+      .pipe-stage.pending .ps-name{color:var(--ink3)}
+      .pipe-stage .ps-desc{font-size:12px;color:var(--ink3);margin-top:2px;line-height:1.5}
+      .pipe-stage .ps-st{font-size:11px;color:var(--ink3);margin-top:6px;display:flex;align-items:center;gap:5px}
+      .pipe-stage .ps-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+
+      .eval-list-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+      .eval-list-hd h3{margin:0;font-size:15px;font-weight:600}
+      .eval-list-hd .sub{color:var(--ink3);font-weight:400;font-size:12px;margin-left:8px}
+
+      .eval-item{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:12px;background:#fff}
+      .eval-item.active{border-color:#91CAFF;background:#F5FBFF}
+      .eval-item.ok{border-color:#B7EB8F;background:#F6FFED}
+      .eval-item.bad{border-color:#FFCCC7;background:#FFF2F0}
+      .eval-item .ei-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+      .eval-item .ei-nm{font-size:14px;font-weight:600}
+      .eval-item .ei-meta{font-size:12px;color:var(--ink3);margin-top:3px}
+      .eval-item .ei-act{margin-top:14px;display:flex;gap:8px;justify-content:flex-end}
+
+      .ms-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:8px 0}
+      .ms-step{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding-right:12px}
+      .ms-step .ms-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F5F5F5;color:#fff;font-size:12px;border:2px solid #E5E5E5;z-index:1}
+      .ms-step.done .ms-dot{background:var(--ok);border-color:var(--ok)}
+      .ms-step.active .ms-dot{background:var(--pri);border-color:var(--pri);box-shadow:0 0 0 3px #E6F4FF}
+      .ms-step .ms-bar{position:absolute;top:10px;left:22px;right:0;height:2px;background:#F0F0F0;z-index:0}
+      .ms-step .ms-bar.done{background:var(--ok)}
+      .ms-step .ms-lbl{margin-top:8px;font-size:12px;font-weight:600;color:var(--ink)}
+      .ms-step.pending .ms-lbl{color:var(--ink3);font-weight:400}
+      .ms-step .ms-sub{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.5}
+      .ms-step .ms-prog{width:88%;height:4px;background:#F0F0F0;border-radius:2px;margin-top:5px;overflow:hidden}
+      .ms-step .ms-prog .ms-progf{height:100%;background:var(--pri)}
+    </style>
+
+    <div class="flow-title" style="font-size:15px;font-weight:600;margin-bottom:14px">
+      实验发布流程 <span style="color:var(--ink3);font-weight:400;font-size:12px;margin-left:8px">冒烟通过后进入评测，全部评测项通过方可上线</span>
+    </div>
+    <div class="pipe">${pipeHTML}</div>
+
+    <div class="eval-list-hd">
+      <div>
+        <h3>评测清单 <span class="sub">当前阶段：触发评测 · 3 项待处理 / 1 项已通过</span></h3>
+      </div>
+      <div class="row gs">
+        <div class="seg"><div class="sg on">全部</div><div class="sg">进行中</div><div class="sg">已完成</div><div class="sg">待配置</div></div>
+        <button class="btn">+ 添加评测项</button>
+      </div>
+    </div>
+
+    ${evalCards}
+  `;
+}
+function renderOverview(e){
+  return `
+    <div class="metrics" style="margin-bottom:16px">
+      <div class="metric"><div class="k">近7日调用</div><div class="v">324k</div><div class="d">较上周 <span class="up">↑ 6.4%</span></div></div>
+      <div class="metric hi"><div class="k">评测通过率</div><div class="v">${e.pass||'-'}%</div><div class="d">意图路由 · 640 例</div></div>
+      <div class="metric"><div class="k">平均延迟</div><div class="v">312<span style="font-size:14px;color:var(--ink3)"> ms</span></div><div class="d">P95 <span>780ms</span></div></div>
+      <div class="metric"><div class="k">变更次数</div><div class="v">${e.changes}</div><div class="d">全部完成评测</div></div>
+    </div>
+    <h3 style="margin:0 0 12px;font-size:15px">调用趋势 <span style="color:var(--ink3);font-weight:400;font-size:12px;margin-left:8px">近 7 日</span></h3>
+    <div class="chart-ph">
+      <div class="yh"></div>
+      <div class="bars">
+        ${[48,55,42,68,72,60,84].map((v,i)=>`<div class="b ${i>3?'g':''}" style="height:${v}%"><span class="num">${v}k</span><span class="lbl">D-${7-i}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+function renderEvalTab(e){
+  const evalRows = [
+    { ver:'v3.2', by:'锦舟', how:'手动', ds:'客服流量 v7', pass:87.5, total:640, ok:560, st:'ok', done:'2小时前' },
+    { ver:'v3.1', by:'系统', how:'免评测', ds:'-', pass:null, total:0, ok:0, st:'auto', done:'3小时前', reason:'与 v3.0 内容一致，自动通过' },
+    { ver:'v3.0', by:'流林', how:'手动', ds:'客服流量 v7', pass:62.5, total:640, ok:400, st:'bad', done:'昨天 18:20' },
+    { ver:'v2.9', by:'锦舟', how:'手动', ds:'客服流量 v6', pass:81.3, total:512, ok:416, st:'ok', done:'3天前' },
+  ];
+  return `
+    <div class="metrics" style="margin-bottom:16px">
+      <div class="metric hi"><div class="k">最新评测</div><div class="v" style="font-size:18px">v3.2 · 通过</div><div class="d">2 小时前 · 640 例 · 87.5%</div></div>
+      <div class="metric"><div class="k">累计评测</div><div class="v">27</div><div class="d">通过 21 · 未通过 5 · 免评 1</div></div>
+      <div class="metric"><div class="k">免评测发布</div><div class="v">3</div><div class="d">占比 11%</div></div>
+      <div class="metric"><div class="k">评测覆盖</div><div class="v">100%</div><div class="d">所有变更均已闭环</div></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <div style="font-size:15px;font-weight:600">评测记录</div>
+      <div class="row gs">
+        <div class="seg"><div class="sg on">全部</div><div class="sg">未通过</div><div class="sg">免评测</div></div>
+        <button class="btn pri" onclick="location.hash='#/detail/${e.id}/flow'">+ 新建评测</button>
+      </div>
+    </div>
+    <div class="tblwrap" style="border:1px solid var(--line)">
+      <table class="t">
+        <thead><tr><th>版本</th><th>触发人</th><th>触发方式</th><th>评测集</th><th>通过率</th><th>结果</th><th>完成时间</th><th style="width:120px">操作</th></tr></thead>
+        <tbody>
+          ${evalRows.map(r=>{
+            const tag = r.st==='ok'?`<span class="tag ok"><span class="dot"></span>通过</span>`:r.st==='bad'?`<span class="tag bad"><span class="dot"></span>未通过</span>`:`<span class="tag purple"><span class="dot"></span>免评测</span>`;
+            const pass = r.st==='auto'?'<span style="color:var(--ink3)">-</span>':`${r.pass}% <span class="rt">${r.ok}/${r.total}</span>`;
+            const ds = r.st==='auto'?`<span style="color:var(--ink3)">${r.reason||'-'}</span>`:r.ds;
+            return `<tr><td><span class="mono">${r.ver}</span></td><td>${r.by}</td><td>${r.how}</td><td>${ds}</td><td>${pass}</td><td>${tag}</td><td>${r.done}</td><td><span class="link" onclick="openEvalResult()">查看</span>${r.st!=='auto'?' · <span class="link">对比</span>':''}</td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function renderHistoryTab(e){
+  // Build a config-change history for this experiment
+  // Each row = one config-version change with the concrete diff
+  const KIND_TAG = { '模型':'info', 'Prompt':'bad', 'Tool':'mute', 'Subagent':'purple', 'Skill':'warn' };
+  const kindCls = KIND_TAG[e.kind] || 'mute';
+  const CFG_SCOPE = { '模型':'model.config', 'Prompt':'prompt.system', 'Tool':'tool.spec', 'Skill':'skill.rules', 'Subagent':'subagent.def' };
+  const scope = CFG_SCOPE[e.kind] || 'config';
+
+  // Version chain (latest first). op: modify | add | remove
+  let items = [];
+  if(e.kind==='模型'){
+    items = [
+      { time:e.ts, op:'modify', ver:'v3.2', from:'v3.1', by:e.owner, scope, main:e.diffMain, sub:[e.diffSub,'温度 0.6 → 0.5','max_tokens 2048 → 4096'] },
+      { time:'2026-08-05 10:15', op:'modify', ver:'v3.1', from:'v3.0', by:e.owner, scope, main:'温度 0.7 → 0.6', sub:['降低随机性以稳定推荐结果'] },
+      { time:'2026-07-28 10:00', op:'add', ver:'v3.0', from:'-', by:e.owner, scope, main:'新增模型接入 qwen3-plus-0625', sub:['接入上下文窗口 128K','默认温度 0.7'] },
+    ];
+  } else if(e.kind==='Prompt'){
+    items = [
+      { time:e.ts, op:'modify', ver:'v7', from:'v6', by:e.owner, scope, main:e.diffMain, sub:['作用域 system_prompt.core','+24 行 / −61 行','精简冗余引导句 · 合并 3 段落'] },
+      { time:'2026-08-04 14:20', op:'add', ver:'v6', from:'v5', by:e.owner, scope, main:'新增 few_shot 示例 2 条', sub:['#4231 售后场景','#4118 代购意图'] },
+      { time:'2026-07-25 11:20', op:'modify', ver:'v5', from:'v4', by:e.owner, scope, main:'意图阈值 0.72 → 0.68', sub:['提升召回率，降低漏识别'] },
+      { time:'2026-07-18 09:40', op:'add', ver:'v4', from:'-', by:e.owner, scope, main:'首次上线 system.prompt', sub:['1.2K tokens · 覆盖 12 类意图'] },
+    ];
+  } else if(e.kind==='Tool'){
+    items = [
+      { time:e.ts, op:'remove', ver:'v1.5', from:'v1.4', by:e.owner, scope, main:e.diffMain, sub:[e.diffSub,'降级路径：保留 30 天灰度期'] },
+      { time:'2026-08-01 15:30', op:'add', ver:'v1.4', from:'v1.3', by:e.owner, scope, main:'新增 web_fetch 工具', sub:['规格：GET/POST · 超时 5s','替代 legacy_web_scraper 主链路'] },
+      { time:'2026-07-20 10:00', op:'modify', ver:'v1.3', from:'v1.2', by:e.owner, scope, main:'legacy_web_scraper 超时阈值 3s → 8s', sub:['缓解偶发 12% 超时'] },
+    ];
+  } else if(e.kind==='Skill'){
+    items = [
+      { time:e.ts, op:'modify', ver:'v2.0', from:'v1.5', by:e.owner, scope, main:e.diffMain, sub:['规则：比价决策优先级提升','新增 3 条决策分支'] },
+      { time:'2026-07-22 13:05', op:'add', ver:'v1.5', from:'v1.4', by:e.owner, scope, main:'新增售后场景 Skill 分支', sub:['覆盖退款 / 退货 / 换货 3 类'] },
+      { time:'2026-07-10 09:00', op:'add', ver:'v1.0', from:'-', by:e.owner, scope, main:'技能首次上线', sub:['作用域 skill_router.decisions'] },
+    ];
+  } else {
+    items = [
+      { time:e.ts, op:'modify', ver:'v1.0', from:'v0.9', by:e.owner, scope, main:e.diffMain, sub:[e.diffSub] },
+      { time:'2026-07-30 16:40', op:'add', ver:'v0.9', from:'-', by:e.owner, scope, main:'子代理首次接入', sub:['作用域 subagent_registry'] },
+    ];
+  }
+
+  const OP_LABEL = { modify:'配置修改', add:'配置新增', remove:'配置删除' };
+  const OP_CLR = { modify:'var(--pri)', add:'var(--ok)', remove:'var(--bad)' };
+
+  return `
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div style="font-size:15px;font-weight:600">变更时间线 <span style="color:var(--ink3);font-weight:400;font-size:12px;margin-left:8px">该实验的配置版本变更历史 · 作用域 <span class="mono">${scope}</span></span></div>
+      <div class="row gs"><div class="seg"><div class="sg on" data-op="all">全部</div><div class="sg" data-op="modify">配置修改</div><div class="sg" data-op="add">配置新增</div><div class="sg" data-op="remove">配置删除</div></div></div>
+    </div>
+    <div class="tl">
+      ${items.map(i=>`<div class="tli" data-op="${i.op}">
+        <div class="dot" style="border-color:${OP_CLR[i.op]};background:${OP_CLR[i.op]}"></div>
+        <div class="bd">
+          <div class="t1">
+            <span style="font-weight:600">${OP_LABEL[i.op]}</span>
+            <span class="tag mute" style="font-size:11px;padding:1px 6px"><span class="mono">${i.from}</span> → <span class="mono">${i.ver}</span></span>
+            <span class="tag ${kindCls}" style="font-size:11px;padding:1px 6px">${e.kind}</span>
+            <span class="rt" style="margin-left:auto;font-size:12px;color:var(--ink3)"><span class="mono">${i.time}</span></span>
+          </div>
+          <div class="t2"><span>操作人 · ${i.by}</span><span>作用域 · <span class="mono">${i.scope}</span></span></div>
+          <div class="t3"><b style="color:var(--ink)">${i.main}</b>${i.sub && i.sub.length?('<div style="margin-top:4px;color:var(--ink3)">'+i.sub.map(s=>'· '+s).join('<br>')+'</div>'):''}</div>
+        </div>
+      </div>`).join('')}
+    </div>
+  `;
+}
+function renderBucketTab(){
+  return `
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div style="font-size:15px;font-weight:600">流量分桶</div>
+      <div class="row gs"><button class="btn">调整流量</button></div>
+    </div>
+    <div class="tblwrap" style="border:1px solid var(--line)">
+      <table class="t">
+        <thead><tr><th>桶</th><th>层</th><th>流量</th><th>QPS</th><th>用途</th><th>关联实验</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">L2/桶12</span></td><td>L2</td><td>60%</td><td>1.2K/s</td><td>实验组 A（主力）</td><td><a class="link">当前实验</a></td><td><span class="link">切流</span></td></tr>
+          <tr><td><span class="mono">L2/桶00</span></td><td>L2</td><td>40%</td><td>820/s</td><td><span class="tag warn">全局 base 桶</span> 对照组</td><td>-</td><td>-</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ---------- 审计日志 ---------- */
+function viewAudit(){
+  document.getElementById('main').innerHTML = `
+    <div class="filterbar">
+      <div class="fx"><label>操作时间</label><input placeholder="近7日"></div>
+      <div class="fx"><label>操作人</label><input placeholder="请输入"></div>
+      <div class="fbtns"><button class="btn">重 置</button><button class="btn pri">查 询</button><span class="expand">展开 ∨</span></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:16px;font-weight:600">审计日志 <span style="color:var(--ink3);font-weight:400;font-size:13px;margin-left:8px">变更 + 评测 · 统一回溯</span></div>
+        <div class="row gs">
+          <div class="seg"><div class="sg on">全部</div><div class="sg">仅发布</div><div class="sg">仅评测</div><div class="sg">回滚</div></div>
+          <span class="pageT toolr"><span class="ic-btn">↻</span><span class="ic-btn">▤</span><span class="ic-btn">⚙</span></span>
+        </div>
+      </div>
+      ${renderAuditTable(DATA.audit, false)}
+    </div>
+  `;
+}
+function renderAuditTable(rows, compact){
+  const trs = rows.map(a=>{
+    const evalCell = a.evalStatus==='ok'?`<span class="tag ok"><span class="dot"></span>通过 · ${a.evalPass}%</span>`:
+      a.evalStatus==='bad'?`<span class="tag bad"><span class="dot"></span>未通过 · ${a.evalPass}%</span>`:
+      a.evalStatus==='run'?`<span class="tag info"><span class="dot"></span>评测中</span>`:
+      a.evalStatus==='auto'?`<span class="tag purple"><span class="dot"></span>免评测通过</span>`:
+      `<span class="tag mute">-</span>`;
+    return `<tr>
+      <td>${a.time}</td><td>${a.user}</td>
+      <td><span class="tag ${a.opCls}">${a.op}</span></td>
+      <td>${a.resType}</td>
+      <td><span class="mono">${a.target}</span><div class="rt">${a.ver}</div></td>
+      <td>${evalCell}</td>
+      <td>${a.note}</td>
+      <td><span class="link" onclick="openEvalResult()">详情</span></td>
+    </tr>`;
+  }).join('');
+  return `<div class="tblwrap" style="border:1px solid var(--line)">
+    <table class="t">
+      <thead><tr><th>操作时间</th><th>操作人</th><th>操作</th><th>资源类型</th><th>目标资源</th>
+        <th style="background:var(--pri-t);color:var(--pri)">关联评测 ●</th>
+        <th>详情摘要</th><th style="width:80px">操作</th></tr></thead>
+      <tbody>${trs}</tbody>
+    </table>
+  </div>`;
+}
+
+/* ---------- 数据洞察 ---------- */
+function viewInsights(){
+  const aggRows = DATA.ins.agentAgg.map(r=>`
+    <tr>
+      <td>${r.rank}</td>
+      <td><span class="mono">${r.tgt}</span></td>
+      <td>${r.chs}</td>
+      <td>${r.ok}</td>
+      <td>
+        <div class="row gs" style="align-items:center">
+          <div style="width:80px;height:6px;background:#F0F0F0;border-radius:3px;overflow:hidden"><div style="width:${r.evalRate}%;height:100%;background:${r.evalRate>=80?'var(--ok)':r.evalRate>=60?'var(--warn)':'var(--bad)'}"></div></div>
+          <span>${r.evalRate}%</span>
+        </div>
+      </td>
+      <td>${r.autoRate}%</td>
+      <td><span class="tag ${r.cover===100?'ok':'warn'}"><span class="dot"></span>${r.cover}%</span></td>
+    </tr>
+  `).join('');
+  document.getElementById('main').innerHTML = `
+    <div class="pageT"><h2>数据洞察</h2>
+      <span class="pageT toolr"><span class="ic-btn">↻</span><span class="ic-btn">▤</span><span class="ic-btn">⚙</span></span>
+    </div>
+    <div class="card">
+      <h3>调用趋势 <span class="sub">近 7 日</span></h3>
+      <div class="chart-ph">
+        <div class="yh"></div>
+        <div class="bars">
+          ${[48,55,42,68,72,60,84].map((v,i)=>`<div class="b" style="height:${v}%"><span class="num">${v}k</span><span class="lbl">D-${7-i}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Agent 调用排行</h3>
+      <div class="tblwrap" style="border:1px solid var(--line)">
+        <table class="t">
+          <thead><tr><th>排名</th><th>Agent</th><th>Resource Key</th><th>调用次数</th><th>平均延迟(ms)</th><th>成功率</th><th>错误率</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>AI购物助手</td><td><span class="mono">agent:shopping</span></td><td>324k</td><td>312</td><td><span class="tag ok"><span class="dot"></span>99.7%</span></td><td>0.3%</td></tr>
+            <tr><td>2</td><td>客服Agent</td><td><span class="mono">agent:cs</span></td><td>52k</td><td>240</td><td><span class="tag ok"><span class="dot"></span>99.9%</span></td><td>0.1%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>实验聚合排行 <span class="sub">配置变更 · 评测视角</span>
+        <span class="rt"><div class="seg"><div class="sg on">按 Agent×资源</div><div class="sg">按 Prompt</div><div class="sg">按 模型</div><div class="sg">按 Skill</div></div></span>
+      </h3>
+      <div class="tblwrap" style="border:1px solid var(--line)">
+        <table class="t">
+          <thead><tr><th>排名</th><th>目标</th><th>变更次数</th><th>评测通过</th><th>通过率</th><th>免评占比</th><th>评测覆盖</th></tr></thead>
+          <tbody>${aggRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   EVAL MODAL (config → running → result)
+============================================================ */
+let evalCtx = {
+  expId:null,
+  rail:0, // 0 cfg, 1 run, 2 res
+  timer:null,
+  total:640,
+  done:0,
+  ok:0,
+  bad:0,
+  bucket:'b12',
+  result:'ok', // ok | bad
+};
+function openEval(expId){
+  evalCtx.expId = expId;
+  evalCtx.rail = 0;
+  evalCtx.done = 0; evalCtx.ok=0; evalCtx.bad=0;
+  document.getElementById('mmEval').classList.add('show');
+  renderRail();
+  renderConfigBody();
+  renderConfigFoot();
+}
+function openEvalResult(){
+  evalCtx.expId = evalCtx.expId || 'exp-1024';
+  evalCtx.rail = 2;
+  evalCtx.done=640; evalCtx.ok=560; evalCtx.bad=80;
+  document.getElementById('mmEval').classList.add('show');
+  renderRail();
+  renderResultBody();
+  renderResultFoot();
+}
+function closeEval(){
+  document.getElementById('mmEval').classList.remove('show');
+  if(evalCtx.timer){ clearInterval(evalCtx.timer); evalCtx.timer=null; }
+}
+function renderRail(){
+  document.querySelectorAll('#mmRail .st').forEach(el=>{
+    const r = +el.dataset.r;
+    el.classList.remove('act','done');
+    if(r<evalCtx.rail) el.classList.add('done');
+    if(r===evalCtx.rail) el.classList.add('act');
+  });
+  document.querySelectorAll('#mmRail .sep').forEach((el,i)=>{
+    el.classList.toggle('done', i<evalCtx.rail);
+  });
+  document.getElementById('mmTitle').textContent =
+    evalCtx.rail===0?'配置评测':evalCtx.rail===1?'评测执行中':'评测结果';
+}
+
+/* ---- config body ---- */
+function renderConfigBody(){
+  document.getElementById('mmBody').innerHTML = `
+    <div class="diff">
+      <div class="dh">本次变更范围 <span class="cnt">共 ${DATA.diff.length} 处变更</span><span class="rt link" style="margin-left:auto">查看完整 Diff</span></div>
+      <div class="db">
+        ${DATA.diff.map(d=>`<div class="dl"><div class="k">${d.k}</div><div class="v"><span class="old">${d.old}</span><span class="new">${d.new}</span></div></div>`).join('')}
+      </div>
+    </div>
+    <div class="gcfg">
+      <div class="gh">全局固定评测配置 <span class="lk">🔒 评测时不可修改</span><span class="rt">查看全局配置 →</span></div>
+      <div class="lg">
+        <div class="lc"><div class="k">评测标准 <span class="src">全局</span></div><div class="v1">客服意图路由标准 v3</div><div class="v2">覆盖 12 类意图 · 3 类置信度</div></div>
+        <div class="lc"><div class="k">评测集 <span class="src">全局</span></div><div class="v1">客服线上流量采样集 v7</div><div class="v2">640 例 · 更新于 3 天前</div></div>
+        <div class="lc"><div class="k">Base 桶 <span class="src">全局</span></div><div class="v1">L2/桶00 · 对照组</div><div class="v2">当前实验层 L2</div></div>
+      </div>
+    </div>
+    <div class="bucket">
+      <div class="bh"><span class="req">*</span>选择评测实验桶 <span style="color:var(--ink3);font-size:12px;font-weight:400;margin-left:6px">与本次变更同层的实验桶</span></div>
+      <div class="bb">
+        ${DATA.bucket.map(b=>{
+          const dis = b.mark==='不可用';
+          return `<div class="opt ${b.id===evalCtx.bucket?'on':''}" ${dis?'style="opacity:.5;cursor:not-allowed" title="'+b.hint+'"':`onclick="pickBucket('${b.id}')"`}>
+            <div class="nm"><span class="rc"></span><span>${b.code}</span> <span style="color:var(--ink3);font-weight:400">· ${b.name}</span> ${b.mark?`<span class="tag ${b.mark==='推荐'?'ok':'mute'}" style="margin-left:auto">${b.mark}</span>`:''}</div>
+            <div class="sub">QPS ${b.qps}${b.hint?' · '+b.hint:''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="est">
+      <div class="col"><div class="k">预估用例</div><div class="v">640 例</div></div>
+      <div class="col"><div class="k">预估耗时</div><div class="v">~12 分钟</div></div>
+      <div class="col"><div class="k">预估花费</div><div class="v">≈ 4.8 元</div></div>
+    </div>
+    <div class="note"><span class="icn">⚠</span><div>本次变更需完成评测后方可发布。<b style="color:var(--warn)">未评测 / 未通过</b>将阻塞发布按钮，历史评测过的相同内容可在发布环节自动跳过（免评测通过）。</div></div>
+  `;
+}
+function renderConfigFoot(){
+  document.getElementById('mmFoot').innerHTML = `
+    <div class="lf">仅需选择评测实验桶 · 其余为全局固定配置</div>
+    <button class="btn" onclick="closeEval()">取消</button>
+    <button class="btn pri" onclick="startEval()">开始评测</button>
+  `;
+}
+function pickBucket(id){
+  const b = DATA.bucket.find(x=>x.id===id);
+  if(!b || b.mark==='不可用') return;
+  evalCtx.bucket = id;
+  renderConfigBody(); renderConfigFoot();
+}
+
+/* ---- running body ---- */
+function startEval(){
+  evalCtx.rail=1;
+  evalCtx.done=0; evalCtx.ok=0; evalCtx.bad=0;
+  renderRail();
+  renderRunBody();
+  renderRunFoot();
+  if(evalCtx.timer) clearInterval(evalCtx.timer);
+  evalCtx.timer = setInterval(()=>{
+    const inc = Math.min(evalCtx.total-evalCtx.done, 12+Math.floor(Math.random()*10));
+    evalCtx.done += inc;
+    const badRate = 0.13;
+    const b = Math.round(inc*badRate);
+    evalCtx.bad += b;
+    evalCtx.ok += inc-b;
+    if(evalCtx.done>=evalCtx.total){
+      clearInterval(evalCtx.timer); evalCtx.timer=null;
+      setTimeout(finishEval, 260);
+    }
+    updateRun();
+  }, 220);
+}
+function renderRunBody(){
+  document.getElementById('mmBody').innerHTML = `
+    <div class="run-hero">
+      <div class="big" id="rNum">0<span> / ${evalCtx.total}</span></div>
+      <div class="lbl">评测进行中 · 预计剩余 12 分钟</div>
+      <div class="pb"><div class="pf" id="rBar" style="width:0%"></div></div>
+    </div>
+    <div class="run-stats">
+      <div class="s ok"><div class="k">已通过</div><div class="v" id="rOk">0</div></div>
+      <div class="s bad"><div class="k">未通过</div><div class="v" id="rBad">0</div></div>
+      <div class="s warn"><div class="k">异常/超时</div><div class="v" id="rWarn">0</div></div>
+      <div class="s"><div class="k">当前通过率</div><div class="v" id="rRate">-</div></div>
+    </div>
+    <div class="log-lst">
+      <div class="lh">最新失败样本 <span class="rt link">查看全部 →</span></div>
+      ${DATA.fail.map(f=>`<div class="log-row"><span class="id">${f.id}</span><div><div>${f.q}</div><div class="rt">${f.why}</div></div><div class="rs"><span class="tag mute">识别→${f.got}</span> <span class="tag bad">应为→${f.want}</span></div></div>`).join('')}
+    </div>
+  `;
+}
+function updateRun(){
+  const pct = Math.min(100, Math.round(evalCtx.done/evalCtx.total*100));
+  const rate = evalCtx.done? (evalCtx.ok/evalCtx.done*100).toFixed(1) : '-';
+  document.getElementById('rNum').innerHTML = `${evalCtx.done}<span> / ${evalCtx.total}</span>`;
+  document.getElementById('rBar').style.width = pct+'%';
+  document.getElementById('rOk').textContent = evalCtx.ok;
+  document.getElementById('rBad').textContent = evalCtx.bad;
+  document.getElementById('rWarn').textContent = 0;
+  document.getElementById('rRate').textContent = rate==='-'?'-':rate+'%';
+}
+function renderRunFoot(){
+  document.getElementById('mmFoot').innerHTML = `
+    <div class="lf">评测任务在后台继续执行，可关闭本浮层</div>
+    <button class="btn" onclick="closeEval()">最小化到后台</button>
+    <button class="btn bad" onclick="abortEval()">终止</button>
+  `;
+}
+function abortEval(){
+  if(evalCtx.timer){ clearInterval(evalCtx.timer); evalCtx.timer=null; }
+  toast('已终止评测', 'warn');
+  closeEval();
+}
+
+/* ---- result body ---- */
+function finishEval(){
+  evalCtx.rail=2;
+  evalCtx.result = (evalCtx.ok/evalCtx.total)>=0.80 ? 'ok':'bad';
+  renderRail();
+  renderResultBody();
+  renderResultFoot();
+}
+function renderResultBody(){
+  const rate = (evalCtx.ok/(evalCtx.done||1)*100).toFixed(1);
+  const bad = evalCtx.result==='bad';
+  document.getElementById('mmBody').innerHTML = `
+    <div class="res-hero ${bad?'bad':''}">
+      <div class="icn">${bad?'✕':'✓'}</div>
+      <div class="info">
+        <h4>${bad?'评测未通过':'评测通过'}</h4>
+        <p>${bad?'意图路由通过率低于阈值（80%），阻塞发布。可查看未通过样本定位问题后重跑。':'意图路由通过率达标，可继续发布至线上流量。'}</p>
+      </div>
+      <div class="rt">
+        <div class="big">${rate}%</div>
+        <div class="lbl">通过率 · ${evalCtx.ok}/${evalCtx.done}</div>
+      </div>
+    </div>
+    <div class="res-grid">
+      <div class="card tight" style="margin:0">
+        <h3>按意图维度通过率</h3>
+        <div class="dim-lst">
+          <div class="drow"><div>意图 · 比价</div><div class="bar"><span style="width:78%"></span></div><div>78.4%</div></div>
+          <div class="drow ok"><div>意图 · 商品咨询</div><div class="bar"><span style="width:95%;background:var(--ok)"></span></div><div>95.2%</div></div>
+          <div class="drow"><div>意图 · 下单</div><div class="bar"><span style="width:88%"></span></div><div>88.1%</div></div>
+          <div class="drow warn"><div>意图 · 售后</div><div class="bar"><span style="width:72%"></span></div><div>72.0%</div></div>
+          <div class="drow bad"><div>意图 · 代购/分享</div><div class="bar"><span style="width:58%"></span></div><div>58.0%</div></div>
+        </div>
+      </div>
+      <div class="card tight" style="margin:0">
+        <h3>最相关未通过样本</h3>
+        ${DATA.fail.map(f=>`<div style="padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px"><div style="display:flex;justify-content:space-between"><span class="mono">${f.id}</span><span class="tag bad">${f.want}</span></div><div style="color:var(--ink2);margin:4px 0">${f.q}</div><div style="color:var(--ink3);font-size:12px">${f.why}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="note info"><span class="icn">ℹ</span><div>评测结果与变更版本 <b>${currentDetail.ver||'v3.2'}</b> 强绑定。若后续内容未变，再次发布将自动进入「免评测通过」流程。</div></div>
+  `;
+}
+function renderResultFoot(){
+  const bad = evalCtx.result==='bad';
+  document.getElementById('mmFoot').innerHTML = `
+    <div class="lf">评测报告已归档，可在「评测结果」Tab 查看</div>
+    <button class="btn" onclick="closeEval()">关闭</button>
+    <button class="btn" onclick="startEval()">重跑</button>
+    ${bad
+      ? `<button class="btn pri" disabled title="通过率未达标">发布已阻塞</button>`
+      : `<button class="btn pri" onclick="confirmPublish()">通过并发布</button>`}
+  `;
+}
+function confirmPublish(){ toast('已发布到 L2/桶12，共 3 处变更生效','ok'); closeEval(); }
+
+/* ============================================================
+   PUBLISH (免评测发布 判定)
+============================================================ */
+function tryPublish(id){
+  const exp = DATA.experiments.find(e=>e.id===id);
+  if(!exp) return;
+  if(exp.evalStatus==='ok'){
+    showConfirm({
+      icon:'ok',
+      title:'确认发布',
+      body:`当前实验 <b>${exp.name}</b>（${exp.ver}）评测已通过（通过率 ${exp.pass}%），是否确认发布至 <b>${exp.bucket}</b>？`,
+      ok:'确认发布', okStyle:'pri', onOk:()=>{ toast('已发布到 '+exp.bucket,'ok'); }
+    });
+    return;
+  }
+  if(exp.evalStatus==='auto'){
+    showConfirm({
+      icon:'ok',
+      title:'免评测通过 · 直接发布',
+      body:`当前实验版本 <b>${exp.ver}</b> 内容与已通过评测的历史版本一致，可跳过发布环节评测，直接发布。`,
+      ok:'确认免评测发布', okStyle:'pri', onOk:()=>{ toast('已免评测发布至 '+exp.bucket,'ok'); }
+    });
+    return;
+  }
+  if(exp.evalStatus==='run'){
+    showConfirm({
+      icon:'warn', title:'评测尚未完成',
+      body:'当前实验正在进行评测（进度 '+(exp.progress||60)+'%），需等待评测结果后再发布。',
+      ok:'查看评测', okStyle:'pri', onOk:()=>{ openEvalResult(); }
+    });
+    return;
+  }
+  if(exp.evalStatus==='bad'){
+    showConfirm({
+      icon:'warn', title:'评测未通过 · 发布已阻塞',
+      body:'当前实验最近一次评测未通过（通过率 '+exp.pass+'%），需修复后重新评测方可发布。',
+      ok:'查看未通过样本', okStyle:'pri', onOk:()=>{ openEvalResult(); }
+    });
+    return;
+  }
+  // none
+  showConfirm({
+    icon:'warn', title:'需先完成评测',
+    body:'当前变更尚未评测。所有配置变更必须完成「冒烟 + 评测」流程后方可发布。',
+    ok:'立即评测', okStyle:'pri', onOk:()=>{ openEval(id); }
+  });
+}
+
+/* ============================================================
+   CONFIRM & TOAST
+============================================================ */
+function showConfirm({icon,title,body,ok,okStyle,onOk}){
+  const m = document.getElementById('cfMask');
+  m.classList.add('show');
+  document.getElementById('cfBox').innerHTML = `
+    <h4><span class="${icon==='warn'?'warn-i':'ok-i'}">${icon==='warn'?'⚠':'✓'}</span>${title}</h4>
+    <p>${body}</p>
+    <div class="fac"><button class="btn" onclick="hideConfirm()">取消</button><button class="btn ${okStyle||'pri'}" id="cfOk">${ok||'确定'}</button></div>
+  `;
+  document.getElementById('cfOk').onclick = ()=>{ hideConfirm(); onOk && onOk(); };
+}
+function hideConfirm(){ document.getElementById('cfMask').classList.remove('show'); }
+function toast(msg, type){
+  const t = document.getElementById('toast');
+  t.className = 'toast '+(type||'ok');
+  t.querySelector('.icn').textContent = type==='warn'?'⚠':type==='bad'?'✕':'✓';
+  t.querySelector('.msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* boot */
+if(!location.hash) location.hash = '#/experiments';
+nav();
+</script>
+</body>
+</html>

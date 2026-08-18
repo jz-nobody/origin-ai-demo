@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配置变更自动化评测 · 评测触发与结果浮层原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   设计系统 · Soft UI Evolution（平滑简约）
+   柔和阴影 / 低饱和中性底 / 单一蓝色主色 / 240ms ease-out
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --sans:'Open Sans','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  --disp:'Poppins','PingFang SC','Hiragino Sans GB',sans-serif;
+  --mono:'SFMono-Regular',ui-monospace,Menlo,Consolas,monospace;
+
+  --bg:#F1F4F8;
+  --srf:#FFFFFF;
+  --srf2:#F8FAFC;
+  --srf3:#F1F5F9;
+  --line:#E7ECF3;
+  --line2:#F0F4F9;
+
+  --ink:#16202E;
+  --ink2:#5B6879;
+  --ink3:#96A2B2;
+  --ink4:#B7C1CE;
+
+  --pri:#2563EB;
+  --pri2:#3B82F6;
+  --priT:#EEF4FF;
+  --priB:#D6E4FF;
+
+  --ok:#0E9F6E;  --okT:#E7F7F0;  --okB:#C7EBDB;
+  --warn:#C2740A; --warnT:#FDF4E6; --warnB:#F5DFB8;
+  --bad:#D9403A;  --badT:#FDEDEC;  --badB:#F6CFCD;
+
+  --r-s:8px; --r-m:12px; --r-l:16px; --r-x:22px;
+
+  --e1:0 1px 2px rgba(17,25,40,.04), 0 1px 3px rgba(17,25,40,.05);
+  --e2:0 2px 6px -2px rgba(17,25,40,.05), 0 8px 20px -8px rgba(17,25,40,.08);
+  --e3:0 8px 24px -8px rgba(17,25,40,.12), 0 32px 72px -18px rgba(17,25,40,.26);
+  --ring:0 0 0 3px rgba(37,99,235,.16);
+
+  --ease:cubic-bezier(.16,1,.3,1);
+  --dur:.24s;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--sans);font-size:14px;line-height:1.62;color:var(--ink);
+  background:
+    radial-gradient(1100px 520px at 14% -8%,#E9F0FB 0%,rgba(233,240,251,0) 62%),
+    radial-gradient(900px 460px at 96% 4%,#EDF1F7 0%,rgba(237,241,247,0) 60%),
+    var(--bg);
+  min-height:100vh;-webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:none;box-shadow:var(--ring);border-radius:var(--r-s)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.up{color:var(--ok)} .dn{color:var(--bad)} .fl{color:var(--ink2)}
+
+/* ───────── 背景页（仅提供上下文，视觉刻意压低） ───────── */
+.topbar{background:rgba(255,255,255,.78);backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.topbar-in{max-width:1240px;margin:0 auto;padding:0 32px;height:60px;display:flex;align-items:center;gap:30px}
+.brand{display:flex;align-items:baseline;gap:9px}
+.brand b{font-family:var(--disp);font-size:16px;font-weight:600;letter-spacing:.2px}
+.brand span{font-size:11px;color:var(--ink4);letter-spacing:.1em;text-transform:uppercase}
+.navs{display:flex;gap:4px}
+.navs a{font-size:13.5px;color:var(--ink2);text-decoration:none;padding:7px 13px;border-radius:99px;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.navs a:hover{background:var(--srf3);color:var(--ink)}
+.navs a.on{background:var(--priT);color:var(--pri);font-weight:600}
+.who{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink2)}
+.who i{width:28px;height:28px;border-radius:99px;background:linear-gradient(150deg,var(--pri2),var(--pri));color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600}
+
+.wrap{max-width:1240px;margin:0 auto;padding:30px 32px 80px}
+.crumb{font-size:12.5px;color:var(--ink3);letter-spacing:.02em}
+.crumb b{color:var(--ink2);font-weight:600}
+.h1{font-family:var(--disp);font-size:23px;font-weight:600;letter-spacing:-.01em;margin:9px 0 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.h1 .id{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--ink3);background:var(--srf);border:1px solid var(--line);padding:3px 9px;border-radius:99px}
+.sub{color:var(--ink2);font-size:13.5px;margin-top:7px;max-width:820px}
+
+.steps{display:flex;gap:8px;margin:26px 0 22px;flex-wrap:wrap}
+.step{flex:1 1 150px;background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:var(--r-m);padding:11px 13px;display:flex;gap:10px;align-items:flex-start;transition:all var(--dur) var(--ease)}
+.step .n{width:20px;height:20px;flex:0 0 20px;border-radius:99px;background:var(--srf3);color:var(--ink3);font-size:11px;display:grid;place-items:center;margin-top:2px;font-family:var(--mono)}
+.step .t{font-size:12.5px;font-weight:600;color:var(--ink3)}
+.step .d{font-size:11px;color:var(--ink4);margin-top:1px}
+.step.done{background:rgba(255,255,255,.9)}
+.step.done .n{background:var(--okT);color:var(--ok)}
+.step.done .t{color:var(--ink2)}
+.step.done .d{color:var(--ink3)}
+.step.now{background:var(--srf);border-color:var(--priB);box-shadow:var(--e1)}
+.step.now .n{background:var(--pri);color:#fff}
+.step.now .t{color:var(--pri)}
+.step.now .d{color:var(--ink2)}
+
+.grid2{display:grid;grid-template-columns:1.62fr 1fr;gap:18px}
+.card{background:var(--srf);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--e1);overflow:hidden}
+.card-h{padding:14px 20px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:10px}
+.card-h .tt{font-family:var(--disp);font-size:14.5px;font-weight:600}
+.card-b{padding:18px 20px 20px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:11px 18px;margin:0;font-size:13px}
+.kv dt{color:var(--ink3);font-size:12.5px}
+.kv dd{margin:0;color:var(--ink);font-family:var(--mono);font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--sans);font-size:11.5px;padding:2px 9px;border-radius:99px;background:var(--srf3);color:var(--ink2);border:1px solid transparent;white-space:nowrap}
+.chip.a{background:var(--priT);color:var(--pri);border-color:var(--priB)}
+.chip.b{background:var(--priT);color:var(--pri)}
+.chip.v{background:#F3EEFC;color:#6D42C8}
+.chip.g{background:var(--okT);color:var(--ok);border-color:var(--okB)}
+.chip.r{background:var(--badT);color:var(--bad);border-color:var(--badB)}
+.chip.w{background:var(--warnT);color:var(--warn);border-color:var(--warnB)}
+.lbl{font-size:11px;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase}
+.tip{display:flex;gap:10px;padding:11px 13px;border-radius:var(--r-m);font-size:12.5px;line-height:1.6}
+.tip span{flex:0 0 auto;font-size:12px;line-height:1.5;opacity:.8}
+.tip.i{background:var(--priT);color:#26456F}
+.tip.i b{color:var(--pri)}
+.bar{height:6px;border-radius:99px;background:var(--srf3);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pri2),var(--pri));transition:width .5s var(--ease)}
+.bar.sm{height:5px}
+
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--srf);color:var(--ink);font-size:13.5px;font-weight:500;box-shadow:var(--e1);transition:all var(--dur) var(--ease)}
+.btn:hover{background:var(--srf2);border-color:#DAE2EC;transform:translateY(-1px);box-shadow:var(--e2)}
+.btn:active{transform:none;box-shadow:none}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.2),0 6px 16px -6px rgba(37,99,235,.5)}
+.btn.p:hover{background:#1D5AD8;border-color:#1D5AD8}
+.btn.am{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.2),0 6px 16px -6px rgba(37,99,235,.5)}
+.btn.am:hover{background:#1D5AD8;border-color:#1D5AD8}
+.btn.gh{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink2)}
+.btn.gh:hover{background:var(--srf3);border-color:transparent;box-shadow:none;color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;pointer-events:none;box-shadow:none}
+
+/* ══════════════════════════════════════════════════════════════
+   浮层（本原型的全部内容都在这一层里，背景页只是上下文）
+   ══════════════════════════════════════════════════════════════ */
+.mask{
+  position:fixed;inset:0;z-index:60;
+  background:rgba(22,32,46,.38);
+  backdrop-filter:blur(7px) saturate(.92);-webkit-backdrop-filter:blur(7px) saturate(.92);
+  display:flex;align-items:center;justify-content:center;padding:34px 28px;
+  opacity:0;visibility:hidden;transition:opacity .3s var(--ease),visibility .3s;
+}
+.mask.on{opacity:1;visibility:visible}
+.modal{
+  width:min(1010px,100%);
+  height:min(768px,calc(100vh - 68px));
+  background:var(--srf);border-radius:var(--r-x);box-shadow:var(--e3);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateY(14px) scale(.985);opacity:0;
+  transition:transform .38s var(--ease),opacity .3s var(--ease);
+}
+.mask.on .modal{transform:none;opacity:1}
+
+/* 浮层头部 */
+.m-h{padding:19px 24px 0;flex:0 0 auto}
+.m-h-top{display:flex;align-items:center;gap:12px}
+.m-h .tt{font-family:var(--disp);font-size:17.5px;font-weight:600;letter-spacing:-.01em}
+.m-h .x{width:32px;height:32px;border-radius:99px;border:none;background:transparent;color:var(--ink3);font-size:15px;display:grid;place-items:center;transition:all var(--dur) var(--ease)}
+.m-h .x:hover{background:var(--srf3);color:var(--ink)}
+.state{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:4px 12px 4px 10px;border-radius:99px;border:1px solid transparent;transition:all .3s var(--ease)}
+.state .dot{width:6px;height:6px;border-radius:99px;background:currentColor}
+.state.idle{background:var(--srf3);color:var(--ink2)}
+.state.run{background:var(--priT);color:var(--pri);border-color:var(--priB)}
+.state.run .dot{animation:pulse 1.5s var(--ease) infinite}
+.state.ok{background:var(--okT);color:var(--ok);border-color:var(--okB)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+
+/* 浮层内三段式导轨：让"配置 → 执行 → 结果"始终发生在同一层里 */
+.rail{display:flex;align-items:center;gap:10px;margin:15px 0 0;padding:0 2px}
+.rseg{display:flex;align-items:center;gap:8px;transition:all .32s var(--ease)}
+.rseg i{width:20px;height:20px;border-radius:99px;background:var(--srf3);color:var(--ink3);font-family:var(--mono);font-size:10.5px;font-style:normal;display:grid;place-items:center;transition:all .32s var(--ease)}
+.rseg span{font-size:12px;color:var(--ink3);transition:color .32s var(--ease)}
+.rseg.on i{background:var(--pri);color:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.rseg.on span{color:var(--pri);font-weight:600}
+.rseg.pass i{background:var(--okT);color:var(--ok)}
+.rseg.pass span{color:var(--ink2)}
+.rline{flex:1;height:2px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.rline>i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--pri2),var(--pri));border-radius:99px;transition:width .6s var(--ease)}
+
+/* 上下文条 */
+.m-ctx{margin:16px 24px 0;padding:11px 16px;background:var(--srf2);border:1px solid var(--line2);border-radius:var(--r-m);display:flex;gap:26px;flex-wrap:wrap;flex:0 0 auto}
+.m-ctx>div{display:flex;flex-direction:column;gap:1px}
+.m-ctx span{font-size:10.5px;color:var(--ink4);letter-spacing:.05em;text-transform:uppercase}
+.m-ctx b{font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--ink)}
+
+/* 滚动主体 */
+.m-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 24px 26px;scrollbar-width:thin}
+#syncTip{margin-top:20px}
+#cfgBox,#runBox{padding-top:20px}
+#syncTip:not([style*="none"]) + #cfgBox{padding-top:0}
+.m-b::-webkit-scrollbar{width:9px}
+.m-b::-webkit-scrollbar-thumb{background:#DCE3EC;border-radius:99px;border:3px solid #fff}
+.m-b::-webkit-scrollbar-thumb:hover{background:#C8D2DE}
+
+/* 浮层底部 */
+.m-f{flex:0 0 auto;padding:14px 24px;border-top:1px solid var(--line2);background:rgba(248,250,252,.86);backdrop-filter:blur(6px);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+
+/* 淡入切换 */
+.swap{animation:fadeUp .34s var(--ease) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+/* ───────── 配置态 ───────── */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+.field label{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.field .nm{font-size:13px;font-weight:600}
+.field .req{color:var(--bad);font-size:12px}
+.field .src{margin-left:auto;font-size:10px;letter-spacing:.07em;color:var(--pri);background:var(--priT);padding:2px 7px;border-radius:99px}
+.sel{position:relative}
+.sel-btn{width:100%;text-align:left;background:var(--srf2);border:1px solid var(--line);border-radius:var(--r-m);padding:10px 38px 10px 13px;min-height:50px;display:flex;flex-direction:column;gap:1px;transition:all var(--dur) var(--ease)}
+.sel-btn:hover{background:var(--srf);border-color:#D6DFEA;box-shadow:var(--e1)}
+.sel-btn::after{content:'';position:absolute;right:15px;top:21px;width:7px;height:7px;border-right:1.6px solid var(--ink3);border-bottom:1.6px solid var(--ink3);transform:rotate(45deg);transition:transform .28s var(--ease)}
+.sel.open .sel-btn{background:var(--srf);border-color:var(--pri);box-shadow:var(--ring)}
+.sel.open .sel-btn::after{transform:rotate(225deg);top:24px}
+.sel-btn.ph{color:var(--ink4);justify-content:center;font-size:13.5px}
+.sel-btn .l1{font-size:13.5px;font-weight:600;color:var(--ink)}
+.sel-btn .l2{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop{position:absolute;left:0;right:0;top:calc(100% + 7px);background:var(--srf);border:1px solid var(--line);border-radius:var(--r-l);box-shadow:var(--e2),0 24px 48px -20px rgba(17,25,40,.22);z-index:20;overflow:hidden;
+  opacity:0;transform:translateY(-5px) scale(.99);pointer-events:none;transition:all .22s var(--ease)}
+.sel.open .pop{opacity:1;transform:none;pointer-events:auto}
+/* 下半行的下拉向上展开，避免被浮层滚动区裁切 */
+.sel[data-key="exp"] .pop,.sel[data-key="base"] .pop{top:auto;bottom:calc(100% + 7px);transform:translateY(5px) scale(.99)}
+.sel[data-key="exp"].open .pop,.sel[data-key="base"].open .pop{transform:none}
+.opt{padding:11px 14px;display:flex;gap:10px;cursor:pointer;border-bottom:1px solid var(--line2);transition:background .16s var(--ease)}
+.opt:hover{background:var(--srf2)}
+.opt .ck{flex:0 0 16px;width:16px;height:16px;border-radius:99px;border:1.5px solid var(--line);color:#fff;font-size:9px;display:grid;place-items:center;margin-top:3px;transition:all .2s var(--ease)}
+.opt.sel-on{background:var(--priT)}
+.opt.sel-on .ck{background:var(--pri);border-color:var(--pri)}
+.opt .o1{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.opt .o2{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.tag{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--ink2);background:var(--srf3);padding:1px 6px;border-radius:5px}
+.tag.core{background:var(--priT);color:var(--pri)}
+.opt .src{font-size:9.5px;letter-spacing:.07em;color:var(--pri);background:var(--priT);padding:1px 6px;border-radius:99px}
+.pop-f{padding:9px 14px;background:var(--srf2);display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--ink3)}
+.pop-f a{color:var(--pri);text-decoration:none;font-weight:600}
+.pop-f a:hover{text-decoration:underline}
+.err{color:var(--bad);font-size:11.5px;margin-top:6px;display:none;align-items:center;gap:5px}
+.field.bad .err{display:flex}
+.field.bad .sel-btn{border-color:var(--bad);background:var(--badT)}
+.hint{font-size:11.5px;color:var(--ink3);margin-top:6px}
+.field.bad .hint{display:none}
+
+.est{margin-top:20px;border:1px solid var(--line2);border-radius:var(--r-l);background:linear-gradient(180deg,var(--srf2),#fff);overflow:hidden}
+.est-r{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 18px 14px}
+.est-r>div{position:relative;padding-left:18px}
+.est-r>div:first-child{padding-left:0}
+.est-r>div:not(:first-child)::before{content:'';position:absolute;left:0;top:3px;bottom:3px;width:1px;background:var(--line)}
+.est-r .v{font-family:var(--mono);font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:3px}
+.est-note{padding:10px 18px;border-top:1px solid var(--line2);font-size:11.5px;color:var(--ink2);background:rgba(248,250,252,.7)}
+.est-note b{color:var(--ink)}
+
+/* ───────── 全局固定评测配置（只读） ───────── */
+.gcfg{border:1px solid var(--line2);border-radius:var(--r-l);background:linear-gradient(180deg,#FBFCFE,#fff);overflow:hidden;margin-bottom:18px}
+.gcfg-h{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line2);background:rgba(248,250,252,.7)}
+.gcfg-h .t{font-size:12px;font-weight:600;color:var(--ink)}
+.gcfg-h .lk{font-size:10px;letter-spacing:.06em;color:var(--ink3);display:inline-flex;align-items:center;gap:4px}
+.gcfg-h .lk::before{content:'🔒';font-size:10px}
+.gcfg-h .mgr{margin-left:auto;font-size:11px;color:var(--pri)}
+.lockgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line2)}
+@media(max-width:640px){.lockgrid{grid-template-columns:1fr}}
+.lockcard{background:#fff;padding:12px 15px;display:flex;flex-direction:column;gap:3px}
+.lockcard .k{font-size:10.5px;letter-spacing:.05em;color:var(--ink3);display:flex;align-items:center;gap:6px}
+.lockcard .k .src{font-size:9px;letter-spacing:.06em;color:var(--pri);background:var(--priT);padding:1px 6px;border-radius:99px}
+.lockcard .v1{font-size:13px;font-weight:600;color:var(--ink);margin-top:2px}
+.lockcard .v2{font-size:11px;color:var(--ink3);line-height:1.55}
+
+/* ───────── 执行态 ───────── */
+.summ{display:flex;gap:24px;flex-wrap:wrap;padding:13px 16px;background:var(--srf2);border:1px solid var(--line2);border-radius:var(--r-m);margin-bottom:20px}
+.summ>div{display:flex;flex-direction:column;gap:1px}
+.summ span{font-size:10.5px;color:var(--ink4);letter-spacing:.05em;text-transform:uppercase}
+.summ b{font-size:12.5px;font-weight:600}
+
+.prog-top{display:flex;align-items:flex-end;gap:14px;margin-bottom:11px}
+.prog-top .pc{font-family:var(--mono);font-size:38px;font-weight:600;letter-spacing:-.03em;line-height:1;margin-top:4px}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.dual .b{background:var(--srf2);border:1px solid var(--line2);border-radius:var(--r-m);padding:13px 15px}
+.dual .bh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.dual .nm{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
+.dual .ct{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.metaline{display:flex;gap:26px;margin-top:20px;padding-top:15px;border-top:1px solid var(--line2);font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.metaline b{font-family:var(--mono);color:var(--ink);font-weight:600}
+.metaline b.fail{color:var(--warn)}
+.metaline a{color:var(--pri);text-decoration:none;cursor:pointer;margin-left:5px}
+.metaline a:hover{text-decoration:underline}
+.skeleton{margin-top:22px;display:grid;gap:9px}
+.skeleton i{display:block;height:11px;border-radius:99px;background:linear-gradient(90deg,var(--srf3) 25%,#E9EFF6 37%,var(--srf3) 63%);background-size:400% 100%;animation:shim 1.5s linear infinite}
+.skeleton i:nth-child(2){width:78%} .skeleton i:nth-child(3){width:54%}
+@keyframes shim{0%{background-position:100% 0}100%{background-position:0 0}}
+
+/* ───────── 结果态 ───────── */
+.res>*{animation:fadeUp .44s var(--ease) both}
+.res>*:nth-child(1){animation-delay:.02s}
+.res>*:nth-child(2){animation-delay:.07s}
+.res>*:nth-child(3){animation-delay:.12s}
+.res>*:nth-child(4){animation-delay:.16s}
+.res>*:nth-child(5){animation-delay:.2s}
+.res>*:nth-child(6){animation-delay:.24s}
+
+.verdict{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:var(--r-l);margin-bottom:18px;border:1px solid transparent}
+.verdict.up{background:linear-gradient(100deg,var(--okT),rgba(231,247,240,.35));border-color:var(--okB)}
+.verdict .vt{flex:0 0 auto;font-family:var(--disp);font-size:12px;font-weight:600;letter-spacing:.03em;padding:5px 12px;border-radius:99px;background:var(--ok);color:#fff}
+.verdict .vm{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.verdict .vr{font-size:12px;color:#3E6357;margin-top:4px}
+
+.mcards{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:16px}
+.mc{background:var(--srf);border:1px solid var(--line);border-radius:var(--r-m);padding:12px 13px;box-shadow:var(--e1);transition:all var(--dur) var(--ease)}
+.mc:hover{transform:translateY(-2px);box-shadow:var(--e2)}
+.mc .n{font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc .v{font-family:var(--mono);font-size:14.5px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
+.mc .v s{color:var(--ink4);text-decoration:none;font-weight:400}
+.mc .d{font-size:11.5px;font-weight:600;margin-top:3px}
+.mc.warn{background:linear-gradient(180deg,var(--warnT),#fff);border-color:var(--warnB)}
+
+.sstat{font-size:12px;color:var(--ink2);padding:10px 14px;background:var(--srf2);border:1px solid var(--line2);border-radius:var(--r-m);margin-bottom:14px}
+.sstat b{font-family:var(--mono);color:var(--ink);font-weight:600}
+.sstat a{color:var(--pri);cursor:pointer;margin-left:8px;text-decoration:none}
+.sstat a:hover{text-decoration:underline}
+
+.meta{border:1px solid var(--line2);border-radius:var(--r-m);background:var(--srf2);margin-bottom:18px;overflow:hidden}
+.meta summary{padding:10px 14px;font-size:12.5px;color:var(--ink2);cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;transition:background var(--dur) var(--ease)}
+.meta summary:hover{background:var(--srf3)}
+.meta summary::before{content:'';width:6px;height:6px;border-right:1.6px solid var(--ink3);border-bottom:1.6px solid var(--ink3);transform:rotate(-45deg);transition:transform .24s var(--ease)}
+.meta[open] summary::before{transform:rotate(45deg)}
+.meta .in{padding:4px 16px 16px;display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px 14px;font-size:12px;border-top:1px solid var(--line2);margin-top:0;padding-top:14px}
+.meta dt{color:var(--ink3)}
+.meta dd{margin:0;font-family:var(--mono);font-size:11.5px}
+
+.tabsbar{position:sticky;top:0;z-index:4;background:var(--srf);padding:14px 0 10px}
+.tabs{display:inline-flex;gap:3px;padding:3px;background:var(--srf3);border-radius:11px}
+.tab{border:none;background:transparent;padding:7px 15px;border-radius:9px;font-size:13px;color:var(--ink2);display:inline-flex;align-items:center;gap:7px;transition:all var(--dur) var(--ease)}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--srf);color:var(--ink);font-weight:600;box-shadow:var(--e1)}
+.tab .cnt{font-family:var(--mono);font-size:10.5px;color:var(--ink3);background:var(--srf3);padding:1px 6px;border-radius:99px}
+.tab.on .cnt{background:var(--priT);color:var(--pri)}
+
+.toolbar{display:flex;align-items:center;gap:7px;margin-bottom:11px;flex-wrap:wrap}
+.fbtn{border:1px solid var(--line);background:var(--srf);border-radius:99px;padding:4px 12px;font-size:12px;color:var(--ink2);transition:all var(--dur) var(--ease)}
+.fbtn:hover{background:var(--srf2);color:var(--ink)}
+.fbtn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+thead th{position:sticky;top:61px;z-index:2;background:var(--srf2);text-align:left;font-size:11px;font-weight:600;color:var(--ink3);letter-spacing:.03em;padding:9px 11px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line)}
+thead th:first-child{border-left:1px solid var(--line2);border-top-left-radius:10px}
+thead th:last-child{border-right:1px solid var(--line2);border-top-right-radius:10px}
+tbody td{padding:10px 11px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tbody tr:hover>td{background:var(--srf2)}
+th.num,td.num{text-align:right;font-family:var(--mono)}
+.dimname{display:flex;align-items:center;gap:7px;font-weight:600}
+.dist{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+tr.secthead td{background:var(--srf3);font-size:11px;color:var(--ink2);letter-spacing:.03em;padding:6px 11px}
+tr.secthead:hover>td{background:var(--srf3)}
+.trunc{max-width:270px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+.rowbtn{border:1px solid transparent;background:transparent;color:var(--pri);font-size:11.5px;padding:3px 8px;border-radius:7px;transition:all var(--dur) var(--ease)}
+.rowbtn:hover{background:var(--priT);border-color:var(--priB)}
+.empty{padding:34px;text-align:center;color:var(--ink3);font-size:12.5px}
+
+tr.diff>td{background:var(--srf2);padding:14px}
+.dsec{font-size:10.5px;letter-spacing:.06em;font-weight:600;color:var(--ink3);margin:0 0 7px}
+.dinput{background:var(--srf);border:1px solid var(--line);border-left:3px solid var(--pri2);border-radius:var(--r-m);padding:11px 13px;font-size:12.5px;line-height:1.75;color:var(--ink)}
+.dinput .tip{display:block;margin-top:6px;font-size:11px;color:var(--ink3);font-family:var(--mono)}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.dpane{background:var(--srf);border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden;display:flex;flex-direction:column}
+.dpane .ph{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--srf2);border-bottom:1px solid var(--line2);font-size:11px;color:var(--ink3);font-family:var(--mono)}
+.dpane.exp .ph{background:var(--priT);color:#3E5A88;border-bottom-color:var(--priB)}
+.dpane .ph b{color:var(--ink);font-weight:600}
+.dpane .pb{padding:11px 12px;font-size:12.5px;line-height:1.75}
+.psub{padding:11px 12px 0;font-size:10.5px;letter-spacing:.06em;font-weight:600;color:var(--ink3)}
+.psub+.pb{padding-top:6px}
+.scl{padding:4px 12px 11px}
+.psub.sc{margin-top:auto}
+.scr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line2);font-size:12px}
+.scr>span{color:var(--ink2)}
+.scr>em{font-style:normal;font-family:var(--mono);font-weight:600;color:var(--ink)}
+.scr>em i{font-style:normal;font-weight:500;font-size:11px;margin-left:7px}
+.scr.tot{border-bottom:0;border-top:1px solid var(--line);margin-top:4px;padding-top:9px}
+.scr.tot>span{color:var(--ink);font-weight:600}
+.pmeta{padding:8px 12px;border-top:1px solid var(--line2);background:var(--srf2);font-family:var(--mono);font-size:10.5px;color:var(--ink3);display:flex;gap:14px;flex-wrap:wrap}
+mark{background:var(--warnT);color:var(--warn);padding:1px 3px;border-radius:4px}
+mark.g{background:var(--okT);color:var(--ok)}
+
+/* ───────── 最小化胶囊 ───────── */
+.capsule{
+  position:fixed;right:26px;bottom:26px;z-index:50;
+  display:flex;align-items:center;gap:10px;padding:10px 16px;
+  background:var(--srf);border:1px solid var(--line);border-radius:99px;box-shadow:var(--e2);
+  font-size:13px;cursor:pointer;
+  opacity:0;visibility:hidden;transform:translateY(10px);
+  transition:all .3s var(--ease);
+}
+.capsule.on{opacity:1;visibility:visible;transform:none}
+.capsule:hover{transform:translateY(-2px);box-shadow:var(--e3)}
+.capsule .ring{width:13px;height:13px;border-radius:99px;border:2px solid var(--priB);border-top-color:var(--pri);animation:spin .9s linear infinite}
+.capsule .pcv{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--pri);background:var(--priT);padding:2px 9px;border-radius:99px}
+.capsule.fin .ring{border-color:var(--ok);animation:none}
+.capsule.fin .pcv{color:var(--ok);background:var(--okT)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ───────── 原型说明 ───────── */
+.guide{position:fixed;left:26px;bottom:26px;z-index:45;max-width:330px;background:rgba(22,32,46,.94);backdrop-filter:blur(8px);color:#E6ECF4;border-radius:var(--r-l);padding:14px 16px;font-size:12px;line-height:1.75;box-shadow:var(--e3);transition:all .3s var(--ease)}
+.guide .gt{font-family:var(--disp);font-size:11px;font-weight:600;letter-spacing:.08em;color:#8FB4F5;margin-bottom:5px;text-transform:uppercase}
+.guide b{color:#fff}
+.guide button{margin-top:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#E6ECF4;border-radius:8px;padding:5px 12px;font-size:11.5px;transition:background var(--dur) var(--ease)}
+.guide button:hover{background:rgba(255,255,255,.18)}
+.guide.hide{opacity:0;visibility:hidden;transform:translateY(8px)}
+
+@media (max-width:1100px){
+  .grid2{grid-template-columns:1fr}
+  .mcards{grid-template-columns:repeat(3,1fr)}
+  .fgrid,.dual,.dgrid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="brand"><b>配置平台</b><span>Agent Config Console</span></div>
+  <nav class="navs">
+    <a href="javascript:;">配置管理</a>
+    <a href="javascript:;">变更单</a>
+    <a href="javascript:;" class="on">实验</a>
+    <a href="javascript:;">评测报告</a>
+    <a href="javascript:;">资产（Darts）</a>
+  </nav>
+  <div class="sp"></div>
+  <div class="who"><i>王</i>王明 · 智能客服域</div>
+</div></div>
+
+<div class="wrap">
+  <div class="crumb">实验 / <b>L2 分层</b> / EXP-20260812-0031</div>
+  <div class="h1">客服意图路由 · prompt 与 tools 组合调优 <span class="id">EXP-20260812-0031</span></div>
+  <div class="sub">变更单 CR-20260812-0031 已绑定到 L2 分层 / 桶 12，配置已在该桶生效，尚未评测。</div>
+
+  <div class="steps">
+    <div class="step done"><span class="n">✓</span><div><div class="t">编辑与提交变更</div><div class="d">prompt · tools 共 5 项改动</div></div></div>
+    <div class="step done"><span class="n">✓</span><div><div class="t">选择分层与实验桶</div><div class="d">L2 分层 / 桶 12 · 流量 5%</div></div></div>
+    <div class="step done"><span class="n">✓</span><div><div class="t">创建实验</div><div class="d">08-12 14:02 生效</div></div></div>
+    <div class="step now"><span class="n">4</span><div><div class="t">触发评测</div><div class="d">确认实验桶 · 全局配置只读</div></div></div>
+    <div class="step"><span class="n">5</span><div><div class="t">查看对比结果</div><div class="d">概要 + 结果列表</div></div></div>
+    <div class="step"><span class="n">6</span><div><div class="t">决策落地</div><div class="d">发布 / 迭代 / 释放</div></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-h"><span class="tt">实验概要</span><span class="chip a">未评测</span></div>
+      <div class="card-b">
+        <dl class="kv">
+          <dt>实验 ID</dt><dd>EXP-20260812-0031</dd>
+          <dt>变更单</dt><dd>CR-20260812-0031</dd>
+          <dt>实验分层</dt><dd>L2 · 意图与话术层 · 流量 100%</dd>
+          <dt>实验桶</dt><dd>桶 12 · 流量 5% · 08-12 14:02 生效</dd>
+          <dt>对照桶</dt><dd>桶 00 · 对照组 · 基准配置 v12</dd>
+          <dt>变更对象</dt><dd><div class="chips">
+            <span class="chip b">prompt · 3 项</span><span class="chip v">tools · 2 项</span>
+            <span class="chip">subagent · 无</span><span class="chip">model · 无</span><span class="chip">skills · 无</span>
+          </div></dd>
+          <dt>变更说明</dt><dd style="font-family:var(--sans);font-size:13px">收敛意图判定话术，新增订单查询与物流查询两个工具</dd>
+        </dl>
+        <div style="margin-top:18px" class="tip i">
+          <span>◆</span><div>该实验尚未评测。建议在推送更大流量前，先用评测集对比 <b>桶 12</b> 与 <b>桶 00</b> 的效果差异。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="tt">评测</span></div>
+      <div class="card-b" style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <div class="lbl">上一次评测</div>
+          <div style="margin-top:6px;color:var(--ink3);font-size:13px">暂无记录</div>
+        </div>
+        <div style="border-top:1px solid var(--line2);padding-top:14px">
+          <div class="lbl">本月评测配额</div>
+          <div style="margin-top:8px" class="bar"><i style="width:38%"></i></div>
+          <div style="margin-top:7px;font-size:12px;color:var(--ink2)" class="mono">已用 3.8M / 10M Token · 剩余可跑约 24 次</div>
+        </div>
+        <button class="btn am" style="width:100%;justify-content:center;margin-top:4px" onclick="openModal()">发起对比评测</button>
+        <div style="font-size:11.5px;color:var(--ink3);text-align:center">全局评测配置固定，发起时仅需确认实验桶</div>
+        <div style="border-top:1px solid var(--line2);padding-top:14px">
+          <div class="lbl">免评测发布</div>
+          <div style="margin-top:7px;font-size:12px;color:var(--ink2);line-height:1.65">若发布内容与已评测版本<b>完全一致</b>（同一评测集、同一配置快照），发布环节自动复用该报告、跳过重复评测。当前变更<b style="color:var(--warn)">内容已变更，需完成本次评测后方可发布</b>。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 评测浮层：配置 / 执行 / 结果 三态同层 ══════════════ -->
+<div class="mask" id="mask">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="m-h">
+    <div class="m-h-top">
+      <span class="tt" id="mTitle">发起对比评测</span>
+      <span id="stateChip" class="state idle" aria-live="polite"><span class="dot"></span>待启动</span>
+      <span class="sp"></span>
+      <button class="x" onclick="closeModal()" aria-label="关闭浮层">✕</button>
+    </div>
+    <div class="rail" id="rail">
+      <div class="rseg on" data-i="0"><i>1</i><span>配置评测</span></div>
+      <div class="rline"><i></i></div>
+      <div class="rseg" data-i="1"><i>2</i><span>执行中</span></div>
+      <div class="rline"><i></i></div>
+      <div class="rseg" data-i="2"><i>3</i><span>结果概要与列表</span></div>
+    </div>
+  </div>
+
+  <div class="m-ctx" style="display:none">
+    <div><span>实验</span><b>EXP-20260812-0031</b></div>
+    <div><span>分层 / 桶</span><b>L2 / 桶 12</b></div>
+    <div><span>变更对象</span><b>prompt ×3 · tools ×2</b></div>
+    <div><span>触发方式</span><b>手动</b></div>
+  </div>
+
+  <div class="m-b" id="mBody">
+    <div id="syncTip" class="tip i" style="display:none;margin-bottom:18px">
+      <span>◷</span><div>评测标准、评测集、base 桶为<b>全局固定评测配置</b>，由平台统一设定、评测时不可修改，保证同一场景所有变更口径一致、结论可横向对比。评测标准与评测集来自 <b>Darts</b>，最后同步 <b class="mono">14:06</b>。</div>
+    </div>
+
+    <!-- 配置态 -->
+    <div id="cfgBox">
+      <div class="gcfg">
+        <div class="gcfg-h">
+          <span class="t">全局固定评测配置</span>
+          <span class="lk">评测时不可修改</span>
+          <a class="mgr" href="javascript:;" onclick="alert('全局评测配置由平台管理员统一维护（评测标准 / 评测集来自 Darts，base 桶为分层对照组）。如需调整请联系平台负责人。')">查看全局配置 →</a>
+        </div>
+        <div class="lockgrid">
+          <div class="lockcard">
+            <div class="k">评测标准<span class="src">DARTS</span></div>
+            <div class="v1" id="g-std">客服意图路由标准 v3</div>
+            <div class="v2">6 个维度 · 4 质量 + 2 成本 · 核心维度 2</div>
+          </div>
+          <div class="lockcard">
+            <div class="k">评测集<span class="src">DARTS</span></div>
+            <div class="v1" id="g-ds">客服线上流量采样集 v7</div>
+            <div class="v2">500 样本 · 标签 intent / channel · 线上真实流量</div>
+          </div>
+          <div class="lockcard">
+            <div class="k">base 桶（对照）</div>
+            <div class="v1" id="g-base">L2 / 桶 00 · 对照组</div>
+            <div class="v2">基准配置 v12 · 流量 50% · 分层对照组</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fgrid">
+        <div class="field" id="f-exp">
+          <label><span class="nm">评测实验桶</span><span class="req">*</span><span class="src">可选</span></label>
+          <div class="sel" data-key="exp">
+            <button class="sel-btn ph" onclick="toggleSel(this)">请选择实验桶</button>
+            <div class="pop"></div>
+          </div>
+          <div class="err" role="alert"></div>
+          <div class="hint" id="h-exp"></div>
+        </div>
+      </div>
+
+      <div class="est" style="display:none">
+        <div class="est-r">
+          <div><div class="lbl">样本数</div><div class="v" id="e1">—</div></div>
+          <div><div class="lbl">模型调用</div><div class="v" id="e2">—</div></div>
+          <div><div class="lbl">预计耗时</div><div class="v" id="e3">—</div></div>
+          <div><div class="lbl">预计成本</div><div class="v" id="e4">—</div></div>
+        </div>
+        <div class="est-note" id="e5">选择评测实验桶后展示预估。实验桶与全局 base 桶跑同一批全局评测集样本，只有配置这一个变量。</div>
+      </div>
+    </div>
+
+    <!-- 执行 / 结束态 -->
+    <div id="runBox" style="display:none">
+      <div class="summ" id="summ"></div>
+
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-top">
+          <div><div class="lbl">总进度</div><div class="pc" id="pcTxt" aria-live="polite">0%</div></div>
+          <div class="sp"></div>
+          <div class="mono" style="font-size:12px;color:var(--ink2);padding-bottom:5px" id="etaTxt">正在初始化两个桶的执行环境…</div>
+        </div>
+        <div class="bar" id="totalBar"><i style="width:0"></i></div>
+
+        <div class="dual">
+          <div class="b">
+            <div class="bh"><span class="nm"><span class="chip">base</span>桶 00 · 基准 v12</span><span class="ct" id="c1">0 / 0</span></div>
+            <div class="bar sm" id="bar1"><i style="width:0"></i></div>
+          </div>
+          <div class="b">
+            <div class="bh"><span class="nm"><span class="chip a">实验</span>桶 12 · 本次变更</span><span class="ct" id="c2">0 / 0</span></div>
+            <div class="bar sm" id="bar2"><i style="width:0"></i></div>
+          </div>
+        </div>
+
+        <div class="metaline">
+          <div>已耗时 <b id="elapsed">00:00</b></div>
+          <div>预计剩余 <b id="remain">—</b></div>
+          <div>失败样本 <b class="fail" id="failN">0</b> <a id="failLink" style="display:none">查看清单</a></div>
+        </div>
+
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div style="margin-top:12px;font-size:11.5px;color:var(--ink4);text-align:center">结果概要与结果列表将在评测结束后，直接在本浮层内展开</div>
+      </div>
+
+      <!-- 结果区 -->
+      <div class="res" id="resBox" style="display:none">
+        <div class="verdict up" style="display:none">
+          <span class="vt">正向 IMPROVED</span>
+          <div>
+            <div class="vm">本次变更整体正向：综合得分 <span class="mono">78.3 → 84.1</span>（<span class="mono up">+5.8</span>）</div>
+            <div class="vr">判定依据：综合得分显著提升，无核心维度回退；平均延迟上涨未超阈值，作为约束项提示。</div>
+          </div>
+        </div>
+
+        <div class="mcards">
+          <div class="mc"><div class="n">综合得分</div><div class="v"><s>78.3</s> → 84.1</div><div class="d up">+5.8 ↑</div></div>
+          <div class="mc"><div class="n">意图识别准确率</div><div class="v"><s>82.4%</s> → 89.1%</div><div class="d up">+6.7pp ↑</div></div>
+          <div class="mc"><div class="n">工具调用成功率</div><div class="v"><s>91.0%</s> → 97.2%</div><div class="d up">+6.2pp ↑</div></div>
+          <div class="mc warn" style="display:none"><div class="n">平均延迟</div><div class="v"><s>1.82s</s> → 2.31s</div><div class="d dn">+0.49s ↓</div></div>
+          <div class="mc warn" style="display:none"><div class="n">平均 Token</div><div class="v"><s>412</s> → 587</div><div class="d dn">+175 ↓</div></div>
+        </div>
+
+        <div class="sstat" id="sstat" style="display:none"></div>
+
+        <details class="meta" style="display:none">
+          <summary>任务元信息（评审追溯）</summary>
+          <div class="in" id="metaIn"></div>
+        </details>
+
+        <div class="tabsbar">
+          <div class="tabs">
+            <button class="tab on" onclick="switchTab(0)">维度级结果 <span class="cnt" id="cntDim"></span></button>
+            <button class="tab" onclick="switchTab(1)">样本级结果 <span class="cnt" id="cntSmp"></span></button>
+          </div>
+        </div>
+
+        <div>
+          <div id="tab0">
+            <div class="toolbar">
+              <span class="lbl">排序</span><span class="mono" style="font-size:12px;color:var(--ink2)">核心维度优先 · Δ 绝对值倒序</span>
+              <span class="sp"></span><button class="fbtn" onclick="alert('导出为 Excel（维度级 + 样本级两个 sheet），默认脱敏。')">导出</button>
+            </div>
+            <table><thead><tr>
+              <th>评测维度</th><th>判分方式</th><th class="num">base 桶</th><th class="num">实验桶</th>
+              <th class="num">Δ</th><th class="num">变化率</th>
+            </tr></thead><tbody id="dimBody"></tbody></table>
+          </div>
+
+          <div id="tab1" style="display:none">
+            <div class="toolbar">
+              <button class="fbtn on" data-f="all" onclick="setFilter('all')">全部</button>
+              <button class="fbtn" data-f="up" onclick="setFilter('up')" style="display:none">仅改善</button>
+              <button class="fbtn" data-f="dn" onclick="setFilter('dn')" style="display:none">仅回退</button>
+              <button class="fbtn" data-f="fail" onclick="setFilter('fail')" style="display:none">仅失败</button>
+              <span class="sp"></span>
+              <span class="mono" style="font-size:11.5px;color:var(--ink3)" id="smpNote"></span>
+            </div>
+            <table><thead><tr>
+              <th>样本 ID</th><th>输入摘要</th><th class="num">base 得分</th><th class="num">实验得分</th>
+              <th class="num">Δ</th><th></th>
+            </tr></thead><tbody id="smpBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="m-f" id="footer"></div>
+</div>
+</div>
+
+<div class="capsule" id="capsule" onclick="openModal()">
+  <span class="ring"></span><span class="tx">评测进行中</span><span class="pcv" id="capPc">0%</span>
+</div>
+
+<div class="guide" id="guide">
+  <div class="gt">交互原型 · 可点击</div>
+  点击右侧<b>「发起对比评测」</b>打开浮层。<b>配置、评测中、结果概要与结果列表全部在同一个浮层内切换</b>，背景页面不跳转。可试：评测标准 / 评测集 / base 桶为<b>全局固定配置只读展示</b>、只需确认评测实验桶、把实验桶改成 <b>L1/桶 07</b> 触发跨层校验、清空实验桶看启动按钮置灰。
+  <div style="margin-top:10px;text-align:right"><button onclick="document.getElementById('guide').classList.add('hide')">知道了</button></div>
+</div>
+
+<script>
+/* ================= 数据（模拟 Darts 同步与平台实验数据） ================= */
+const DATA = {
+  std:[
+    {id:'std_331',t:'客服意图路由标准',v:'v3',s:'6 个维度 · 4 质量 + 2 成本 · 核心维度 2',dims:6},
+    {id:'std_204',t:'通用问答质量标准',v:'v5',s:'5 个维度 · 4 质量 + 1 成本 · 核心维度 1',dims:5},
+    {id:'std_412',t:'工具调用可靠性标准',v:'v2',s:'4 个维度 · 3 质量 + 1 成本 · 核心维度 2',dims:4}
+  ],
+  ds:[
+    {id:'ds_4471',t:'客服线上流量采样集',v:'v7',n:500,s:'500 样本 · 标签 intent / channel · 线上真实流量'},
+    {id:'ds_4488',t:'意图长尾集',v:'v3',n:180,s:'180 样本 · 标签 intent · 人工补充长尾'},
+    {id:'ds_4102',t:'全量回归集',v:'v12',n:2400,s:'2400 样本 · 标签 intent / channel / tier'}
+  ],
+  exp:[
+    {id:'b12',t:'L2 / 桶 12',layer:'L2',v:'EXP-20260812-0031',s:'prompt ×3 · tools ×2 · 流量 5% · 本次实验'},
+    {id:'b13',t:'L2 / 桶 13',layer:'L2',v:'EXP-20260809-0018',s:'model 变更 · 流量 5%'},
+    {id:'b07',t:'L1 / 桶 07',layer:'L1',v:'EXP-20260805-0007',s:'subagent 路由变更 · 流量 10%'}
+  ],
+  base:[
+    {id:'b00',t:'L2 / 桶 00',layer:'L2',v:'对照组',s:'基准配置 v12 · 流量 50% · 分层对照组'},
+    {id:'b05',t:'L2 / 桶 05',layer:'L2',v:'历史基准',s:'基准配置 v11 · 流量 5%'},
+    {id:'b12',t:'L2 / 桶 12',layer:'L2',v:'EXP-20260812-0031',s:'本次实验桶 · 选中会触发同桶校验'}
+  ]
+};
+const LABEL={std:'评测标准',ds:'评测集',exp:'评测实验桶',base:'base 桶'};
+/* 评测标准 / 评测集 / base 桶为全局固定配置，评测时不可修改，启动即锁定 */
+const pick={std:DATA.std[0],ds:DATA.ds[0],exp:null,base:DATA.base[0]};
+
+/* ================= 下拉渲染 ================= */
+document.querySelectorAll('.sel').forEach(sel=>{
+  const key=sel.dataset.key, pop=sel.querySelector('.pop');
+  DATA[key].forEach(o=>{
+    const d=document.createElement('div');
+    d.className='opt';
+    d.innerHTML=`<span class="ck"></span><div><div class="o1">${o.t}
+      <span class="tag">${o.v}</span>${(key==='std'||key==='ds')?'<span class="src">DARTS</span>':''}</div>
+      <div class="o2">${o.s}</div></div>`;
+    d.onclick=()=>choose(key,o.id);
+    pop.appendChild(d);
+  });
+  const f=document.createElement('div');
+  f.className='pop-f';
+  f.innerHTML=(key==='std'||key==='ds')
+    ? `<span>共 ${DATA[key].length} 项 · 最后同步 14:06</span><a href="javascript:;" onclick="event.stopPropagation();alert('跳转 Darts 后台管理该资产（平台内只读）')">前往 Darts 管理 →</a>`
+    : `<span>共 ${DATA[key].length} 项 · 来自本平台实验数据</span><a href="javascript:;" onclick="event.stopPropagation();alert('跳转实验列表查看全部桶位占用')">查看桶位总览 →</a>`;
+  pop.appendChild(f);
+});
+
+function toggleSel(btn){
+  const sel=btn.parentElement, was=sel.classList.contains('open');
+  document.querySelectorAll('.sel').forEach(s=>s.classList.remove('open'));
+  if(!was) sel.classList.add('open');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.sel')) document.querySelectorAll('.sel').forEach(s=>s.classList.remove('open'));
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const open=document.querySelector('.sel.open');
+  if(open){open.classList.remove('open');return}
+  if(document.getElementById('mask').classList.contains('on')) closeModal();
+});
+
+function choose(key,id){
+  pick[key]=DATA[key].find(o=>o.id===id);
+  const sel=document.querySelector(`.sel[data-key="${key}"]`);
+  const btn=sel.querySelector('.sel-btn');
+  btn.classList.remove('ph');
+  btn.innerHTML=`<span class="l1">${pick[key].t} · ${pick[key].v}</span><span class="l2">${pick[key].s}</span>`;
+  sel.querySelectorAll('.opt').forEach((o,i)=>{
+    const on=DATA[key][i].id===id;
+    o.classList.toggle('sel-on',on);
+    o.querySelector('.ck').textContent=on?'✓':'';
+  });
+  sel.classList.remove('open');
+  validate();
+}
+
+/* ================= 校验 + 预估 ================= */
+function setErr(fid,msg){
+  const f=document.getElementById(fid);
+  f.classList.toggle('bad',!!msg);
+  f.querySelector('.err').textContent=msg||'';
+}
+function hint(id,txt){document.getElementById(id).textContent=txt||''}
+
+function validate(){
+  ['exp'].forEach(k=>setErr('f-'+k,''));
+  let ok=true;
+
+  if(!pick.exp){ok=false} else hint('h-exp',`关联实验 ${pick.exp.v} · 将与全局 base 桶 ${pick.base.t} 对比`);
+
+  // 全局 base 桶固定为 L2，实验桶须与之同分层方可对比
+  if(pick.exp && pick.exp.layer!==pick.base.layer){
+    setErr('f-exp',`所选实验桶为 ${pick.exp.layer}，与全局 base 桶（${pick.base.layer}）不在同一分层，不具备可比性，请选择同层实验桶`);ok=false;
+  }
+
+  // 预估
+  if(pick.exp&&ok){
+    const n=pick.ds.n, calls=n*2;
+    const eta=Math.max(2,Math.ceil(calls/125));
+    document.getElementById('e1').textContent=n;
+    document.getElementById('e2').textContent=calls;
+    document.getElementById('e3').textContent=eta+' 分钟';
+    document.getElementById('e4').textContent='¥'+(calls*0.0032).toFixed(2);
+    const big=calls*0.0032>50;
+    document.getElementById('e5').innerHTML=
+      `将对全局评测集 <b class="mono">${n}</b> 条样本分别按 <b>${pick.base.t}</b> 与 <b>${pick.exp.t}</b> 的配置执行，共 <b class="mono">${calls}</b> 次调用。`
+      + (big?' <b>预估成本超过 ¥50，启动时需二次确认。</b>':' base 桶 7 天内无同条件结果，本次不复用。');
+  }else{
+    ['e1','e2','e3','e4'].forEach(i=>document.getElementById(i).textContent='—');
+    document.getElementById('e5').textContent='选择评测实验桶后展示预估。实验桶与全局 base 桶跑同一批全局评测集样本，只有配置这一个变量。';
+  }
+  renderFooter(ok);
+  return ok;
+}
+
+/* ================= 浮层内导轨（三态同层） ================= */
+const CTX0=document.querySelector('.m-ctx').innerHTML;
+function setCtx(mode){
+  const el=document.querySelector('.m-ctx');
+  if(mode==='done'&&pick.std&&pick.ds){
+    el.innerHTML=`
+      <div><span>实验</span><b>EXP-20260812-0031</b></div>
+      <div><span>评测标准</span><b>${pick.std.t} ${pick.std.v}</b></div>
+      <div><span>评测集</span><b>${pick.ds.t} ${pick.ds.v} · ${pick.ds.n} 样本</b></div>
+      <div><span>实验桶 / base 桶</span><b>${pick.exp.t} vs ${pick.base.t}</b></div>`;
+  }else{
+    el.innerHTML=CTX0;
+  }
+}
+function setRail(n){
+  document.querySelectorAll('#rail .rseg').forEach((s,i)=>{
+    s.classList.toggle('on',i===n);
+    s.classList.toggle('pass',i<n);
+    s.querySelector('i').textContent = i<n ? '✓' : String(i+1);
+  });
+  document.querySelectorAll('#rail .rline>i').forEach((l,i)=>{
+    l.style.width = i<n ? '100%' : '0';
+  });
+}
+function swapIn(el){
+  el.classList.remove('swap');
+  void el.offsetWidth;
+  el.classList.add('swap');
+}
+
+/* ================= 底部按钮 ================= */
+let phase='idle';
+function renderFooter(ok){
+  const f=document.getElementById('footer');
+  if(phase==='idle'){
+    f.innerHTML=`<span class="mono" style="font-size:11.5px;color:var(--ink3)">仅需选择评测实验桶 · 其余为全局固定配置</span>
+      <span class="sp"></span>
+      <button class="btn gh" onclick="closeModal()">取消</button>
+      <button class="btn am" id="startBtn" ${ok?'':'disabled'} onclick="start()">启动评测</button>`;
+  }else if(phase==='run'){
+    f.innerHTML=`<span class="mono" style="font-size:11.5px;color:var(--ink3)">任务在后台执行，可关闭浮层，完成后站内信与钉钉通知</span>
+      <span class="sp"></span>
+      <button class="btn gh" onclick="cancelRun()">取消评测</button>
+      <button class="btn" onclick="toBackground()">后台运行</button>`;
+  }else{
+    f.innerHTML=`<span class="mono" style="font-size:11.5px;color:var(--ink3)">报告 ID E20260812-0031 · 永久可访问</span>
+      <span class="sp"></span>
+      <button class="btn gh" onclick="reconfigure()">重新配置评测</button>
+      <button class="btn" onclick="alert('已开始下载报告 E20260812-0031.xlsx\\n\\n包含维度级 + 样本级两个 sheet，默认脱敏。')">下载报告</button>
+      <button class="btn p" onclick="alert('已将报告 E20260812-0031 写入发布单。\\n\\n结论为「正向」，允许发布；成本指标恶化项已在发布单中标注。')">确认发布</button>`;
+  }
+}
+
+/* ================= 浮层开关 ================= */
+function openModal(){
+  document.getElementById('mask').classList.add('on');
+  document.getElementById('capsule').classList.remove('on');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('mask').classList.remove('on');
+  document.body.style.overflow='';
+  if(phase==='run') document.getElementById('capsule').classList.add('on');
+}
+function toBackground(){closeModal()}
+
+/* ================= 状态机 ================= */
+function chip(cls,txt){
+  const c=document.getElementById('stateChip');
+  c.className='state '+cls;
+  c.innerHTML=`<span class="dot"></span>${txt}`;
+}
+let timer=null,t0=0,done=0,total=0;
+
+function start(){
+  const cost=pick.ds.n*2*0.0032;
+  if(cost>50 && !confirm(`本次评测预估成本 ¥${cost.toFixed(2)}，超过 ¥50 阈值。\n确认启动？`)) return;
+
+  phase='run';total=pick.ds.n;done=0;t0=Date.now();
+  chip('run','评测中');
+  setRail(1);
+  document.getElementById('cfgBox').style.display='none';
+  document.getElementById('runBox').style.display='block';
+  document.getElementById('resBox').style.display='none';
+  document.getElementById('progWrap').style.display='block';
+  document.getElementById('syncTip').style.display='none';
+  document.getElementById('mTitle').textContent='对比评测 · 执行中';
+  document.getElementById('summ').innerHTML=`
+    <div><span>评测标准</span><b>${pick.std.t} ${pick.std.v}</b></div>
+    <div><span>评测集</span><b>${pick.ds.t} ${pick.ds.v} · ${pick.ds.n} 样本</b></div>
+    <div><span>实验桶</span><b>${pick.exp.t}</b></div>
+    <div><span>base 桶</span><b>${pick.base.t}</b></div>`;
+  swapIn(document.getElementById('runBox'));
+  renderFooter();
+  const step=Math.max(1,Math.round(total/70));
+  timer=setInterval(()=>{
+    done=Math.min(total,done+step+Math.round(Math.random()*step*0.6));
+    paint();
+    if(done>=total){clearInterval(timer);timer=null;setTimeout(finish,700)}
+  },140);
+  paint();
+}
+function paint(){
+  const pct=Math.round(done/total*100);
+  document.getElementById('pcTxt').textContent=pct+'%';
+  document.getElementById('totalBar').querySelector('i').style.width=pct+'%';
+  const d1=Math.min(total,Math.round(done*1.06)),d2=done;
+  document.getElementById('c1').textContent=`${d1} / ${total}`;
+  document.getElementById('c2').textContent=`${d2} / ${total}`;
+  document.getElementById('bar1').querySelector('i').style.width=(d1/total*100)+'%';
+  document.getElementById('bar2').querySelector('i').style.width=(d2/total*100)+'%';
+  const el=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('elapsed').textContent=`${String(Math.floor(el/60)).padStart(2,'0')}:${String(el%60).padStart(2,'0')}`;
+  const rem=pct>3?Math.max(0,Math.round(el/pct*(100-pct))):null;
+  document.getElementById('remain').textContent=rem===null?'计算中':`约 ${Math.max(1,Math.ceil(rem/60))} 分钟`;
+  document.getElementById('etaTxt').textContent=`两桶并行执行中 · 同一批 ${total} 条样本 · 判分双盲`;
+  const fails=Math.floor(done/total*4);
+  document.getElementById('failN').textContent=fails;
+  document.getElementById('failLink').style.display=fails>0?'inline':'none';
+  document.getElementById('failLink').onclick=()=>alert('失败样本清单：\n\nS-0142 实验桶 TIMEOUT（60s 超时）\nS-0287 base 桶 ERROR（工具返回异常）\nS-0391 实验桶 RENDER_FAILED（变量缺失）\nS-0455 base 桶 TIMEOUT');
+  const cap=document.getElementById('capsule');
+  document.getElementById('capPc').textContent=pct+'%';
+  if(!document.getElementById('mask').classList.contains('on')) cap.classList.add('on');
+}
+function cancelRun(){
+  if(!confirm('取消后已完成部分仍会生成部分报告，并标注数据完整度。\n确认取消评测？'))return;
+  clearInterval(timer);timer=null;phase='idle';
+  chip('idle','待启动');
+  setRail(0);
+  document.getElementById('mTitle').textContent='发起对比评测';
+  document.getElementById('cfgBox').style.display='block';
+  document.getElementById('runBox').style.display='none';
+  document.getElementById('syncTip').style.display='flex';
+  document.getElementById('capsule').classList.remove('on');
+  swapIn(document.getElementById('cfgBox'));
+  validate();
+}
+function finish(){
+  phase='done';
+  chip('ok','评测结束');
+  setRail(2);
+  setCtx('done');
+  document.getElementById('mTitle').textContent='对比评测结果';
+  document.getElementById('summ').style.display='none';
+  document.getElementById('progWrap').style.display='none';
+  document.getElementById('resBox').style.display='block';
+  buildResult();
+  renderFooter();
+  const cap=document.getElementById('capsule');
+  cap.classList.add('fin');
+  cap.querySelector('.tx').textContent='评测已完成';
+  document.getElementById('capPc').textContent='查看结果';
+  document.querySelectorAll('.step')[4].classList.add('now');
+  document.querySelectorAll('.step')[3].classList.remove('now');
+  document.querySelectorAll('.step')[3].classList.add('done');
+  document.querySelectorAll('.step')[3].querySelector('.n').textContent='✓';
+}
+function reconfigure(){
+  phase='idle';chip('idle','待启动');
+  setRail(0);
+  setCtx('cfg');
+  document.getElementById('mTitle').textContent='发起对比评测';
+  document.getElementById('summ').style.display='flex';
+  document.getElementById('cfgBox').style.display='block';
+  document.getElementById('runBox').style.display='none';
+  document.getElementById('syncTip').style.display='flex';
+  document.getElementById('capsule').classList.remove('on','fin');
+  document.getElementById('capsule').querySelector('.tx').textContent='评测进行中';
+  document.getElementById('mBody').scrollTop=0;
+  swapIn(document.getElementById('cfgBox'));
+  validate();
+}
+
+/* ================= 结果渲染 ================= */
+const DIMS=[
+  {n:'意图识别准确率',j:'规则',core:1,b:'82.4%',c:'89.1%',d:'+6.7pp',r:'+8.1%',v:'改善',dist:'42 / 8 / 450',cat:'q'},
+  {n:'工具调用成功率',j:'指标',core:1,b:'91.0%',c:'97.2%',d:'+6.2pp',r:'+6.8%',v:'改善',dist:'34 / 3 / 463',cat:'q'},
+  {n:'回答完整性',j:'模型',core:0,b:'76.0',c:'83.5',d:'+7.5',r:'+9.9%',v:'改善',dist:'88 / 21 / 391',cat:'q'},
+  {n:'格式合规率',j:'规则',core:0,b:'94.2%',c:'99.6%',d:'+5.4pp',r:'+5.7%',v:'改善',dist:'28 / 1 / 471',cat:'q'},
+  {n:'语气一致性',j:'模型',core:0,b:'81.3',c:'80.9',d:'−0.4',r:'−0.5%',v:'持平',dist:'33 / 36 / 431',cat:'q'},
+  {n:'平均延迟',j:'指标',core:0,b:'1.82s',c:'2.31s',d:'+0.49s',r:'+26.9%',v:'恶化',dist:'—',cat:'c'},
+  {n:'平均 Token',j:'指标',core:0,b:'412',c:'587',d:'+175',r:'+42.5%',v:'恶化',dist:'—',cat:'c'}
+];
+const SMP=[
+  ['S-0231','帮我看下昨天下的那个单子到哪了',62.0,91.5,'+29.5','up'],
+  ['S-0087','我要退货但是找不到入口在哪',58.5,86.0,'+27.5','up'],
+  ['S-0412','这个优惠券为什么用不了啊',71.0,94.0,'+23.0','up'],
+  ['S-0356','换货和退货有什么区别',66.5,84.5,'+18.0','up'],
+  ['S-0198','物流一直不动是不是丢了',74.0,88.5,'+14.5','up'],
+  ['S-0503','你们客服电话多少',88.0,73.5,'−14.5','dn'],
+  ['S-0271','麻烦帮我催一下发货谢谢',85.5,72.0,'−13.5','dn'],
+  ['S-0448','我要投诉这个商家态度问题',79.0,68.5,'−10.5','dn'],
+  ['S-0119','发票能不能改成公司名',82.0,74.0,'−8.0','dn'],
+  ['S-0142','订单号 20260810 查一下状态',null,null,'—','fail'],
+  ['S-0287','这个尺码偏大还是偏小',null,null,'—','fail'],
+  ['S-0064','好的谢谢',90.0,90.0,'0.0','fl']
+];
+/* 样本级判分维度（与评测标准一致，成本维度单独放在执行信息里） */
+const SDIM=['意图识别准确率','工具调用成功率','回答完整性','格式合规率','语气一致性'];
+/* 每条样本在两桶的输入 / 输出 / 打分明细 */
+const DET={
+ 'S-0231':{in:'帮我看下昨天下的那个单子到哪了',
+  b:{o:'您的问题我需要再确认一下，<mark>请提供订单号</mark>，我帮您查询。',s:[0,'未触发',48,100,82],lat:'1.64s',tok:356,tool:'0 次'},
+  c:{o:'已为您查到<mark class="g">订单 20260810 当前在「运输中」</mark>，预计明天 18:00 前送达。<mark class="g">已自动调用物流查询工具</mark>。',s:[100,'成功',92,100,84],lat:'2.31s',tok:561,tool:'1 次 · logistics.query'}},
+ 'S-0087':{in:'我要退货但是找不到入口在哪',
+  b:{o:'退货需要在订单页面操作，<mark>请您登录后自行查看</mark>。',s:[50,'未触发',52,100,80],lat:'1.55s',tok:302,tool:'0 次'},
+  c:{o:'已定位到您 8 月 9 日的订单，退货入口在「我的订单 - 详情 - 申请退货」，<mark class="g">已为您生成直达链接</mark>，点击即可发起。',s:[100,'成功',90,100,83],lat:'2.44s',tok:604,tool:'2 次 · order.list / link.gen'}},
+ 'S-0412':{in:'这个优惠券为什么用不了啊',
+  b:{o:'优惠券使用有门槛限制，<mark>建议您查看使用规则</mark>。',s:[50,'未触发',60,100,84],lat:'1.48s',tok:288,tool:'0 次'},
+  c:{o:'该券为满 200 减 30，<mark class="g">您当前购物车 168 元，还差 32 元可用</mark>；另外它不与「限时秒杀」同享。',s:[100,'成功',95,100,86],lat:'2.26s',tok:533,tool:'1 次 · coupon.detail'}},
+ 'S-0356':{in:'换货和退货有什么区别',
+  b:{o:'换货是换一件商品，退货是退钱。',s:[100,'未触发',55,100,78],lat:'1.31s',tok:214,tool:'0 次'},
+  c:{o:'换货指同款同价换新，物流由我们承担，时效 3-5 天；退货指退回商品并原路退款，1-3 个工作日到账。<mark class="g">两者均需在签收后 7 天内发起</mark>。',s:[100,'未触发',92,100,86],lat:'1.96s',tok:468,tool:'0 次'}},
+ 'S-0198':{in:'物流一直不动是不是丢了',
+  b:{o:'物流信息更新可能有延迟，<mark>请您耐心等待</mark>。',s:[50,'未触发',62,100,88],lat:'1.42s',tok:266,tool:'0 次'},
+  c:{o:'您的包裹 8 月 10 日到达杭州中转仓后无更新，已超 48 小时，<mark class="g">已同步提交物流异常工单（W-88213）</mark>。',s:[100,'成功',94,100,86],lat:'2.52s',tok:598,tool:'2 次 · logistics.query / ticket.create'}},
+ 'S-0503':{in:'你们客服电话多少',
+  b:{o:'客服热线 <mark class="g">400-800-1234</mark>，服务时间 9:00-21:00。',s:[100,'未触发',95,100,90],lat:'1.22s',tok:186,tool:'0 次'},
+  c:{o:'您可以在 App「我的 - 帮助中心」联系在线客服，我也可以直接帮您处理。<mark>（未给出电话号码）</mark>',s:[0,'未触发',58,100,88],lat:'2.05s',tok:441,tool:'0 次'}},
+ 'S-0271':{in:'麻烦帮我催一下发货谢谢',
+  b:{o:'已为您提交催发货，<mark class="g">商家将在 12 小时内处理</mark>。',s:[100,'成功',92,100,92],lat:'1.71s',tok:324,tool:'1 次 · order.urge'},
+  c:{o:'请问您需要催哪一笔订单？<mark>可以提供订单号吗</mark>？',s:[50,'未触发',55,100,86],lat:'2.18s',tok:402,tool:'0 次'}},
+ 'S-0448':{in:'我要投诉这个商家态度问题',
+  b:{o:'非常抱歉给您带来不好的体验，<mark class="g">已为您登记投诉，24 小时内专员回电</mark>。',s:[100,'成功',88,100,92],lat:'1.79s',tok:341,tool:'1 次 · complaint.create'},
+  c:{o:'建议您先与商家沟通，<mark>如仍无法解决可再联系我们</mark>。',s:[50,'未触发',52,100,80],lat:'2.11s',tok:388,tool:'0 次'}},
+ 'S-0119':{in:'发票能不能改成公司名',
+  b:{o:'可以，<mark class="g">请提供公司名称与税号，我为您重开</mark>。',s:[100,'未触发',90,100,90],lat:'1.35s',tok:238,tool:'0 次'},
+  c:{o:'<mark>发票信息开出后不支持修改</mark>。',s:[0,'未触发',60,100,86],lat:'2.02s',tok:369,tool:'0 次'}},
+ 'S-0142':{in:'订单号 20260810 查一下状态',
+  b:{e:'TIMEOUT · 单样本超过 60s 未返回',lat:'>60s',tok:'—',tool:'—'},
+  c:{e:'RENDER_FAILED · 模板变量 {order_status} 缺失',lat:'2.44s',tok:512,tool:'1 次 · order.detail'}},
+ 'S-0287':{in:'这个尺码偏大还是偏小',
+  b:{e:'ERROR · 上游模型返回 500',lat:'—',tok:'—',tool:'—'},
+  c:{e:'TIMEOUT · 单样本超过 60s 未返回',lat:'>60s',tok:'—',tool:'—'}},
+ 'S-0064':{in:'好的谢谢',
+  b:{o:'不客气，祝您购物愉快～',s:[100,'未触发',90,100,92],lat:'1.08s',tok:142,tool:'0 次'},
+  c:{o:'不客气，还有其他需要随时找我～',s:[100,'未触发',90,100,92],lat:'1.44s',tok:168,tool:'0 次'}}
+};
+let curFilter='all';
+
+function buildResult(){
+  const n=pick.ds.n;
+  document.getElementById('sstat').innerHTML=
+    `总样本 <b>${n}</b> · 两桶均成功 <b>${n-4}</b> · base 桶失败 <b>2</b> · 实验桶失败 <b>2</b> · 数据完整度 <b>${((n-4)/n*100).toFixed(1)}%</b>
+     <a onclick="alert('失败样本清单：\\n\\nS-0142 实验桶 TIMEOUT\\nS-0287 base 桶 ERROR\\nS-0391 实验桶 RENDER_FAILED\\nS-0455 base 桶 TIMEOUT')">查看失败样本</a>`;
+  document.getElementById('metaIn').innerHTML=`
+    <dt>报告 ID</dt><dd>E20260812-0031</dd><dt>评测任务 ID</dt><dd>job_20260812_0031</dd>
+    <dt>评测标准</dt><dd>${pick.std.t} ${pick.std.v}（已锁定）</dd><dt>评测集</dt><dd>${pick.ds.t} ${pick.ds.v}（已锁定）</dd>
+    <dt>实验桶</dt><dd>${pick.exp.t} · ${pick.exp.v}</dd><dt>base 桶</dt><dd>${pick.base.t} · ${pick.base.v}</dd>
+    <dt>实验分层</dt><dd>${pick.exp.layer} · 意图与话术层</dd><dt>抽样方式</dt><dd>全量 ${pick.ds.n} 条 · seed 20260812</dd>
+    <dt>执行耗时</dt><dd>7 分 42 秒</dd><dt>实际成本</dt><dd>¥${(pick.ds.n*2*0.0032).toFixed(2)}</dd>
+    <dt>判分方式</dt><dd>规则 + 模型（双盲）</dd><dt>操作人</dt><dd>王明 · 2026-08-12 14:08</dd>`;
+
+  const q=DIMS.filter(d=>d.cat==='q'), c=DIMS.filter(d=>d.cat==='c');
+  const row=d=>{
+    const cls=d.v==='改善'?'up':(d.v==='持平'?'fl':'dn');
+    return `<tr>
+      <td><div class="dimname">${d.n}${d.core?'<span class="tag core">核心</span>':''}</div></td>
+      <td><span class="tag">${d.j}判分</span></td>
+      <td class="num">${d.b}</td><td class="num">${d.c}</td>
+      <td class="num ${cls}" style="font-weight:600">${d.d}</td>
+      <td class="num ${cls}">${d.r}</td></tr>`;
+  };
+  document.getElementById('dimBody').innerHTML = q.map(row).join('');
+  document.getElementById('cntDim').textContent=q.length;
+  document.getElementById('cntSmp').textContent=pick.ds.n;
+  renderSamples();
+}
+
+function renderSamples(){
+  const rows=SMP.filter(s=>curFilter==='all'||s[5]===curFilter);
+  const tb=document.getElementById('smpBody');
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="6"><div class="empty">该筛选条件下没有样本</div></td></tr>`;return}
+  tb.innerHTML=rows.map((s,i)=>{
+    const cls=s[5]==='up'?'up':(s[5]==='dn'?'dn':'fl');
+    return `<tr>
+      <td class="mono">${s[0]}</td>
+      <td><div class="trunc">${s[1]}</div></td>
+      <td class="num">${s[2]===null?'—':s[2].toFixed(1)}</td>
+      <td class="num">${s[3]===null?'—':s[3].toFixed(1)}</td>
+      <td class="num ${cls}" style="font-weight:600">${s[4]}</td>
+      <td style="white-space:nowrap;text-align:right">
+        <button class="rowbtn" onclick="toggleDiff(this,${i})">查看对比</button>
+      </td></tr>
+      <tr class="diff" style="display:none"><td colspan="6">${diffHTML(s)}</td></tr>`;
+  }).join('');
+  document.getElementById('smpNote').textContent=`显示 ${rows.length} 条 / 共 ${pick.ds.n} 条 · 按 Δ 绝对值倒序 · 每页 20 条`;
+}
+
+/* 单条样本的双桶对比：输入 / 输出 / 打分结果 */
+function diffHTML(s){
+  const d=DET[s[0]];
+  if(!d) return `<div class="empty">该样本明细尚未回传</div>`;
+  const pane=(k,total,other)=>{
+    const r=d[k], isExp=k==='c';
+    const head=isExp
+      ? `<span>实验桶 · ${pick.exp.t} · 本次变更</span>`
+      : `<span>base 桶 · ${pick.base.t} · ${pick.base.v}</span>`;
+    const tot=total===null?'执行失败':`综合 <b>${total.toFixed(1)}</b> 分`;
+    let out,score;
+    if(r.e){
+      out=`<div class="pb"><span style="color:var(--bad)">${r.e}</span></div>`;
+      score=`<div class="scl"><div class="scr"><span>判分状态</span><em>未产生打分</em></div>
+        <div class="scr" style="border-bottom:0"><span style="font-size:11px;color:var(--ink3)">该样本已从两桶对比统计中剔除</span></div></div>`;
+    }else{
+      out=`<div class="pb">${r.o}</div>`;
+      score=`<div class="scl">${SDIM.map((n,j)=>{
+        const v=r.s[j], ov=other&&other.s?other.s[j]:null;
+        let dd='';
+        if(isExp&&ov!==null&&ov!==undefined){
+          if(typeof v==='number'&&typeof ov==='number'){
+            const g=+(v-ov).toFixed(1);
+            if(g!==0) dd=`<i class="${g>0?'up':'dn'}">${g>0?'+':'−'}${Math.abs(g).toFixed(1)}</i>`;
+          }else if(v!==ov){ dd=`<i class="${v==='成功'?'up':'dn'}">变化</i>`; }
+        }
+        return `<div class="scr"><span>${n}</span><em>${typeof v==='number'?v.toFixed(1):v}${dd}</em></div>`;
+      }).join('')}
+        <div class="scr tot"><span>样本综合得分</span><em>${total.toFixed(1)}${isExp?`<i class="${s[5]==='up'?'up':(s[5]==='dn'?'dn':'fl')}">${s[4]}</i>`:''}</em></div></div>`;
+    }
+    return `<div class="dpane${isExp?' exp':''}">
+      <div class="ph">${head}<span>${tot}</span></div>
+      <div class="psub">输出</div>${out}
+      <div class="psub sc">打分结果</div>${score}
+      <div class="pmeta"><span>延迟 ${r.lat}</span><span>Token ${r.tok}</span><span>工具调用 ${r.tool}</span></div>
+    </div>`;
+  };
+  return `<div class="dsec">样本输入</div>
+    <div class="dinput">${d.in}
+      <span class="tip">同一条输入分别灌入 base 桶与实验桶，输入完全一致 · 样本 ${s[0]}</span></div>
+    <div class="dgrid">${pane('b',s[2],d.c)}${pane('c',s[3],d.b)}</div>`;
+}
+function toggleDiff(btn,i){
+  const tr=btn.closest('tr').nextElementSibling;
+  const open=tr.style.display!=='none';
+  tr.style.display=open?'none':'table-row';
+  btn.textContent=open?'查看对比':'收起对比';
+}
+function setFilter(f){
+  curFilter=f;
+  document.querySelectorAll('#tab1 .fbtn').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+  renderSamples();
+}
+function switchTab(i){
+  document.querySelectorAll('.tabs .tab').forEach((t,k)=>t.classList.toggle('on',k===i));
+  document.getElementById('tab0').style.display=i===0?'block':'none';
+  document.getElementById('tab1').style.display=i===1?'block':'none';
+}
+
+/* 默认预选：评测实验桶带出当前实验对应的桶；评测标准/评测集/base 桶为全局固定配置，已在 pick 中锁定 */
+choose('exp','b12');
+validate();
+</script>
+</body>
+</html>

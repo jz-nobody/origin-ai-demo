@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>配置变更自动化评测 · Demo 索引</title>
+<style>
+  :root{--pri:#1677FF;--ink:#1F1F1F;--ink2:#434343;--ink3:#8C8C8C;--line:#EDEDED;--bg:#F5F5F5;--card:#FFFFFF}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+  .wrap{max-width:960px;width:100%}
+  h1{font-size:26px;margin:0 0 6px;font-weight:600}
+  .sub{color:var(--ink3);font-size:14px;margin-bottom:28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;transition:.2s;text-decoration:none;color:inherit;display:block}
+  .card:hover{border-color:var(--pri);box-shadow:0 4px 16px rgba(22,119,255,.08);transform:translateY(-2px)}
+  .card h2{font-size:16px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--pri)}
+  .card .desc{color:var(--ink2);font-size:13px;line-height:1.6;margin-bottom:14px}
+  .card ul{margin:0;padding-left:18px;color:var(--ink3);font-size:12px;line-height:1.8}
+  .card .go{margin-top:14px;font-size:13px;color:var(--pri);font-weight:500}
+  .foot{margin-top:32px;color:var(--ink3);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>配置变更自动化评测 · Demo 索引</h1>
+  <div class="sub">两个独立原型，Ant Design v5 风格，纯前端单文件</div>
+  <div class="grid">
+    <a class="card" href="experiments.html#/experiments">
+      <h2><span class="dot"></span>实验平台原型</h2>
+      <div class="desc">配置变更实验管理平台，覆盖实验列表 / 汇总 / 详情 / 发布流程等页面。</div>
+      <ul>
+        <li>实验列表：按实验为 key，支持分层/桶 ID 筛选</li>
+        <li>实验汇总：按变更类型聚合 · 分层实验分布</li>
+        <li>实验详情：发布流程与评测流程 inline 展示</li>
+      </ul>
+      <div class="go">进入原型 →</div>
+    </a>
+    <a class="card" href="eval-modal.html">
+      <h2><span class="dot"></span>评测触发与结果 Demo</h2>
+      <div class="desc">发起对比评测 / 执行中 / 结果概要与列表三阶段浮层演示。</div>
+      <ul>
+        <li>配置阶段：评测标准 / 评测集 / base 桶 / 实验桶</li>
+        <li>执行阶段：进度与状态展示</li>
+        <li>结果阶段：维度得分 · 样本对比 · 下载报告</li>
+      </ul>
+      <div class="go">打开 Demo →</div>
+    </a>
+  </div>
+  <div class="foot">Powered by GitHub Pages · 单页 SPA 使用 hash 路由</div>
+</div>
+</body>
+</html>
